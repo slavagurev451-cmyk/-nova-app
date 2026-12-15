@@ -1,5 +1,9 @@
+
 {
   "appId": "com.nova.app",
   "appName": "Nova",
-  "webDir": "www"
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http"
+  }
 }
