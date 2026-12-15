@@ -238,7 +238,7 @@ function renderChat(){
   if(!currentChat) return renderChats();
   return `<div class="container">${renderHeader()}
     <button class="btn sm ghost mb" onclick="goTo('search')">← Назад</button>
-    <h2 class="crystal-text mb">💬 ${esc(currentChat.nick)}</h2>
+    <div class="flex" style="align-items:center;justify-content:space-between"><h2 class="crystal-text mb">💬 ${esc(currentChat.nick)}</h2><button class="btn sm crystal" onclick="startCall()">📞</button></div>
     <div class="panel" style="height:400px;overflow-y:auto" id="chatBox">
       <p class="muted center">Загрузка...</p>
     </div>
@@ -312,6 +312,113 @@ function initSocket(){
   if(!currentUser) render();
   else initSocket();
 })();
+</script>
+
+<script>
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  function fixKb() {
+    const h = vv.height;
+    document.documentElement.style.setProperty('--kb', (window.innerHeight - h) + 'px');
+    document.body.style.paddingBottom = (window.innerHeight - h) + 'px';
+    window.scrollTo(0, 0);
+  }
+  vv.addEventListener('resize', fixKb);
+  vv.addEventListener('scroll', fixKb);
+}
+</script>
+
+<script>
+// ==== ЗВОНКИ (WebRTC) ====
+let pc=null, localStream=null, callTarget=null, callTimer=null, ringTimer=null, callActive=false;
+const RTC_CFG = { iceServers: [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' },
+  { urls: 'turn:free.expressturn.com:3478', username: '000000002092388734', credential: 'hLJdGxtDrgYmtIB4JWcBgXm6Xw0=' },
+  { urls: 'turn:free.expressturn.com:3478?transport=tcp', username: '000000002092388734', credential: 'hLJdGxtDrgYmtIB4JWcBgXm6Xw0=' }
+] };
+
+function callUI(html){ let d=document.getElementById('callOverlay'); if(!d){ d=document.createElement('div'); d.id='callOverlay'; d.style.cssText='position:fixed;inset:0;background:#0a0f1e;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;padding:20px;text-align:center'; document.body.appendChild(d);} d.innerHTML=html; d.style.display='flex'; }
+function hideCallUI(){ const d=document.getElementById('callOverlay'); if(d) d.style.display='none'; }
+function beep(){ try{ const ac=new (window.AudioContext||window.webkitAudioContext)(); const o=ac.createOscillator(); const g=ac.createGain(); o.frequency.value=440; o.connect(g); g.connect(ac.destination); g.gain.value=0.1; o.start(); setTimeout(()=>{o.stop(); ac.close();}, 300); }catch(e){} }
+function startRing(){ stopRing(); beep(); ringTimer=setInterval(beep, 2000); }
+function stopRing(){ if(ringTimer){ clearInterval(ringTimer); ringTimer=null; } }
+
+async function startCall(){
+  if(callActive) return;
+  const to = currentChat.id;
+  callTarget = to;
+  callActive = true;
+  callUI(`<h2>📞 Вызов ${esc(currentChat.nick)}…</h2><p id="callStatus">Гудки…</p><button class="btn ghost" onclick="endCall()">Отмена</button>`);
+  startRing();
+  try { localStream = await navigator.mediaDevices.getUserMedia({audio:true}); } catch(e){ callUI('<h2>Нет доступа к микрофону</h2><button class="btn ghost" onclick="endCall()">Закрыть</button>'); return; }
+  createPC();
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  socket.emit('call-offer', { to, from: currentUser.id, offer });
+}
+
+function createPC(){
+  pc = new RTCPeerConnection(RTC_CFG);
+  localStream.getTracks().forEach(t=>pc.addTrack(t, localStream));
+  pc.onicecandidate = e => { if(e.candidate) socket.emit('call-ice', { to: callTarget, from: currentUser.id, candidate: e.candidate }); };
+  pc.ontrack = e => { const a = new Audio(); a.srcObject = e.streams[0]; a.play(); };
+}
+
+socket.on('call-offer', async (d)=>{
+  if(callActive && callTarget !== d.from) return;
+  callTarget = d.from; callActive = true;
+  callUI(`<h2>📞 Входящий звонок</h2><p id="callStatus">От ${d.from}</p><button class="btn crystal" onclick="acceptCall('${d.from}', ${JSON.stringify(d.offer).replace(/"/g,'&quot;')})">Принять</button> <button class="btn ghost" onclick="rejectCall('${d.from}')">Отклонить</button>`);
+  startRing();
+});
+
+window.acceptCall = async (from, offer)=>{
+  stopRing();
+  callTarget = from;
+  callUI(`<h2>📞 Соединение…</h2><p id="callStatus">…</p><button class="btn ghost" onclick="endCall()">Завершить</button>`);
+  localStream = await navigator.mediaDevices.getUserMedia({audio:true});
+  createPC();
+  await pc.setRemoteDescription(new RTCSessionDescription(offer));
+  const answer = await pc.createAnswer();
+  await pc.setLocalDescription(answer);
+  socket.emit('call-answer', { to: from, from: currentUser.id, answer });
+  callStarted();
+};
+
+socket.on('call-answer', async (d)=>{
+  stopRing();
+  if(!pc) return;
+  await pc.setRemoteDescription(new RTCSessionDescription(d.answer));
+  callStarted();
+});
+socket.on('call-ice', async (d)=>{ if(pc) try{ await pc.addIceCandidate(new RTCIceCandidate(d.candidate)); }catch(e){} });
+socket.on('call-end', ()=>{ stopRing(); hangup(); });
+socket.on('call-reject', ()=>{ stopRing(); callUI('<h2>Звонок отклонён</h2><button class="btn ghost" onclick="hideCallUI()">Закрыть</button>'); setTimeout(hangup, 1500); });
+
+function callStarted(){
+  stopRing();
+  let sec=0;
+  callUI(`<h2>🔊 В эфире</h2><p id="callStatus">00:00</p><button class="btn ghost" onclick="toggleMute()" id="muteBtn">🎙 Микрофон вкл</button> <button class="btn ghost" onclick="endCall()">Завершить</button>`);
+  callTimer=setInterval(()=>{ sec++; const m=String(Math.floor(sec/60)).padStart(2,'0'); const s2=String(sec%60).padStart(2,'0'); const el=document.getElementById('callStatus'); if(el) el.textContent=m+':'+s2; },1000);
+}
+function toggleMute(){
+  if(!localStream) return;
+  const t=localStream.getAudioTracks()[0];
+  if(!t) return;
+  t.enabled=!t.enabled;
+  const b=document.getElementById('muteBtn');
+  if(b) b.textContent = t.enabled ? '🎙 Микрофон вкл' : '🔇 Микрофон выкл';
+}
+function endCall(){
+  if(callTarget) socket.emit('call-end', { to: callTarget, from: currentUser.id });
+  hangup();
+}
+window.rejectCall = (from)=>{ socket.emit('call-reject', { to: from, from: currentUser.id }); stopRing(); hideCallUI(); callActive=false; };
+function hangup(){
+  stopRing(); if(pc){ try{pc.close();}catch(e){} pc=null; } if(localStream){ localStream.getTracks().forEach(t=>t.stop()); localStream=null; }
+  if(callTimer){ clearTimeout(callTimer); callTimer=null; }
+  callActive=false; callTarget=null; hideCallUI();
+}
 </script>
 </body>
 </html>
