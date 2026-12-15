@@ -56,7 +56,7 @@ h3{font-size:15px;margin-bottom:8px;font-weight:800}
 <script>
 "use strict";
 const API_URL = 'https://nova-server-549u.onrender.com';
-const VERSION = '1.0';
+const VERSION = '2.0';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"'`\\]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;','\\':'&#92;'}[m]));
 const fdate = ts => new Date(ts).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
@@ -351,7 +351,7 @@ async function startCall(){
   callActive = true;
   callUI(`<h2>📞 Вызов ${esc(currentChat.nick)}…</h2><p id="callStatus">Гудки…</p><button class="btn ghost" onclick="endCall()">Отмена</button>`);
   startRing();
-  try { localStream = await navigator.mediaDevices.getUserMedia({audio:true}); } catch(e){ callUI('<h2>Нет доступа к микрофону</h2><button class="btn ghost" onclick="endCall()">Закрыть</button>'); return; }
+  try { localStream = await navigator.mediaDevices.getUserMedia({audio:true, video:true}); } catch(e){ callUI('<h2>Нет доступа к микрофону</h2><button class="btn ghost" onclick="endCall()">Закрыть</button>'); return; }
   createPC();
   const offer = await pc.createOffer();
   await pc.setLocalDescription(offer);
@@ -362,7 +362,7 @@ function createPC(){
   pc = new RTCPeerConnection(RTC_CFG);
   localStream.getTracks().forEach(t=>pc.addTrack(t, localStream));
   pc.onicecandidate = e => { if(e.candidate) socket.emit('call-ice', { to: callTarget, from: currentUser.id, candidate: e.candidate }); };
-  pc.ontrack = e => { const a = new Audio(); a.srcObject = e.streams[0]; a.play(); };
+  pc.ontrack = e => { const rv=document.getElementById('remoteVideo'); if(rv){ rv.srcObject=e.streams[0]; rv.play().catch(()=>{}); } };
 }
 
 socket.on('call-offer', async (d)=>{
@@ -376,7 +376,7 @@ window.acceptCall = async (from, offer)=>{
   stopRing();
   callTarget = from;
   callUI(`<h2>📞 Соединение…</h2><p id="callStatus">…</p><button class="btn ghost" onclick="endCall()">Завершить</button>`);
-  localStream = await navigator.mediaDevices.getUserMedia({audio:true});
+  localStream = await navigator.mediaDevices.getUserMedia({audio:true, video:true});
   createPC();
   await pc.setRemoteDescription(new RTCSessionDescription(offer));
   const answer = await pc.createAnswer();
@@ -398,7 +398,10 @@ socket.on('call-reject', ()=>{ stopRing(); callUI('<h2>Звонок отклон
 function callStarted(){
   stopRing();
   let sec=0;
-  callUI(`<h2>🔊 В эфире</h2><p id="callStatus">00:00</p><button class="btn ghost" onclick="toggleMute()" id="muteBtn">🎙 Микрофон вкл</button> <button class="btn ghost" onclick="endCall()">Завершить</button>`);
+  callUI(`<div style="position:relative;width:100%;max-width:400px;height:60vh;background:#000;border-radius:14px;overflow:hidden"><video id="remoteVideo" autoplay playsinline style="width:100%;height:100%;object-fit:cover"></video><video id="localVideo" autoplay playsinline muted style="position:absolute;bottom:10px;right:10px;width:110px;height:150px;border:2px solid #0ff;border-radius:10px;object-fit:cover;z-index:2"></video></div>
+  <p id="callStatus" style="margin-top:12px">00:00</p>
+  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost" onclick="toggleMute()" id="muteBtn">🎙</button><button class="btn ghost" onclick="endCall()">Завершить</button></div>`);
+  const lv=document.getElementById('localVideo'); if(lv && localStream) lv.srcObject=localStream;
   callTimer=setInterval(()=>{ sec++; const m=String(Math.floor(sec/60)).padStart(2,'0'); const s2=String(sec%60).padStart(2,'0'); const el=document.getElementById('callStatus'); if(el) el.textContent=m+':'+s2; },1000);
 }
 function toggleMute(){
@@ -419,6 +422,57 @@ function hangup(){
   if(callTimer){ clearTimeout(callTimer); callTimer=null; }
   callActive=false; callTarget=null; hideCallUI();
 }
+</script>
+
+<script>
+document.addEventListener('deviceready', async () => {
+  try {
+    if (!window.Capacitor || !Capacitor.Plugins.PushNotifications) return;
+    const PN = Capacitor.Plugins.PushNotifications;
+    let perm = await PN.checkPermissions();
+    if (perm.receive !== 'granted') perm = await PN.requestPermissions();
+    if (perm.receive !== 'granted') return;
+    await PN.register();
+    PN.addListener('registration', async (t) => {
+      try {
+        const token = localStorage.getItem('token');
+        if (token && t.value) {
+          await fetch(API + '/api/push-token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ token: t.value })
+          });
+        }
+      } catch(e) {}
+    });
+    PN.addListener('pushNotificationReceived', (n) => {
+      console.log('push received', n);
+    });
+  } catch(e) { console.log('push init err', e); }
+}, false);
+</script>
+
+<script>
+(function(){
+  function tryRestore(){
+    var t=localStorage.getItem('nova_token');
+    if(!t) return;
+    if(typeof token!=='undefined' && !token) token=t;
+    if(typeof currentUser!=='undefined' && !currentUser){
+      if(typeof loadMe==='function'){
+        loadMe().then(function(){
+          if(typeof currentUser!=='undefined' && currentUser && typeof render==='function') render();
+          if(typeof initSocket==='function') initSocket();
+        }).catch(function(){});
+      }
+    }
+  }
+  document.addEventListener('DOMContentLoaded', tryRestore);
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState==='visible') tryRestore();
+  });
+  window.addEventListener('focus', tryRestore);
+})();
 </script>
 </body>
 </html>
