@@ -47,6 +47,20 @@ h3{font-size:15px;margin-bottom:8px;font-weight:800}
 .bottom-nav button.active{color:var(--crystal);background:rgba(34,211,238,.12)}
 .bottom-nav button span:first-child{font-size:20px}
 .neon-line{height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--crystal),var(--gold),var(--crystal),transparent);margin:12px 0;box-shadow:0 0 12px var(--crystal)}
+
+.chat-list{padding:6px 10px 100px}
+.chat-card{display:flex;align-items:center;gap:12px;padding:12px 10px;border-radius:16px;transition:.15s;cursor:pointer}
+.chat-card:hover{background:rgba(34,211,238,.06)}
+.chat-avatar{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:#001018;background:linear-gradient(135deg,#22d3ee,#3b82f6);box-shadow:0 0 14px rgba(34,211,238,.35);flex-shrink:0}
+.chat-info{flex:1;min-width:0}
+.chat-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.chat-name{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-time{font-size:12px;color:var(--muted);flex-shrink:0}
+.chat-last{font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.chat-badge{min-width:20px;height:20px;border-radius:10px;background:var(--crystal);color:#001018;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 6px;box-shadow:0 0 10px rgba(34,211,238,.5)}
+.chat-card.unread .chat-name{font-weight:700}
+.bottom-nav{position:fixed;left:16px;right:16px;bottom:16px;height:64px;border-radius:24px;background:rgba(17,26,46,.92);backdrop-filter:blur(14px);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-around;box-shadow:0 10px 30px rgba(0,0,0,.45);z-index:40}
+
 </style>
 </head>
 <body>
@@ -159,13 +173,24 @@ function renderBottomNav(){
 }
 
 function goTo(page){ currentPage=page; render(); window.scrollTo({top:0,behavior:'smooth'}); } // ===== ЧАТЫ =====
-function renderChats(){
+async function renderChats(){
+  let chats = [];
+  try { chats = await api('/api/chats'); } catch(e){ chats = []; }
+  const list = (Array.isArray(chats) ? chats : []).map(c => {
+    const nick = c.nickname || 'user'+c.id;
+    const initial = (nick[0]||'?').toUpperCase();
+    const t = c.time ? new Date(c.time).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}) : '';
+    const unread = c.unread > 0 ? `<div class="chat-badge">${c.unread}</div>` : '';
+    return `<div class="chat-card ${c.unread>0?'unread':''}" onclick="openChat(${c.id},'${esc(nick)}')">
+      <div class="chat-avatar">${esc(initial)}</div>
+      <div class="chat-info">
+        <div class="chat-row"><div class="chat-name">${esc(nick)}</div><div class="chat-time">${t}</div></div>
+        <div class="chat-row"><div class="chat-last">${esc(c.last||'')}</div>${unread}</div>
+      </div>
+    </div>`;
+  }).join('');
   return `<div class="container">${renderHeader()}
-    <h2 class="crystal-text mb">💬 ЧАТЫ</h2>
-    <div class="panel">
-      <p class="muted center">Выбери собеседника в поиске →</p>
-      <button class="btn crystal block mt" onclick="goTo('search')">🔍 НАЙТИ СОБЕСЕДНИКА</button>
-    </div>
+    <div class="chat-list">${list || '<p class="muted center" style="padding:30px 0">Пока нет чатов — найди собеседника в поиске</p>'}</div>
     ${renderBottomNav()}
   </div>`;
 }
@@ -201,6 +226,7 @@ async function searchUsers(){
 function openChat(id, nick){
   currentChat = { id, nick };
   currentPage = 'chat';
+  api('/api/messages/' + id + '/read', 'POST').catch(()=>{});
   render();
   loadMessages();
 }
@@ -269,15 +295,15 @@ function renderProfile(){
 }
 
 // ===== РОУТЕР =====
-function render(){
+async function render(){
   const app = $('#app');
   if(!currentUser){ app.innerHTML = renderLogin(); return; }
   let html = '';
-  if(currentPage === 'chats') html = renderChats();
+  if(currentPage === 'chats') html = await renderChats();
   else if(currentPage === 'search') html = renderSearch();
   else if(currentPage === 'profile') html = renderProfile();
   else if(currentPage === 'chat') html = renderChat();
-  else html = renderChats();
+  else html = await renderChats();
   app.innerHTML = html;
   if(currentPage === 'chat') loadMessages();
 }
