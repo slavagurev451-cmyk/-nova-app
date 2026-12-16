@@ -348,7 +348,7 @@ async function loadMe(){
 function initSocket(){
   if(socket || !currentUser) return;
   socket = io(API_URL, { transports:['polling','websocket'] });
-  socket.on('connect', ()=>{ console.log('socket connected'); socket.emit('auth', { userId: currentUser.id }); });
+  socket.on('connect', ()=>{ console.log('socket connected'); try{ toast('Сокет подключён','green'); }catch(e){} socket.emit('auth', { userId: currentUser.id }); });
   socket.on('reconnect', ()=>{ try{ socket.emit('auth', { userId: currentUser.id }); }catch(e){} });
   socket.on('disconnect', ()=>{ console.log('socket disconnected'); });
   socket.on('message', (msg)=>{
