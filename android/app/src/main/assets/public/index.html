@@ -232,7 +232,7 @@ async function searchUsers(){
   const q = $('#searchQ')?.value.trim();
   if(!q){ toast('Введи запрос','error'); return; }
   try{
-    const rows = await api('/api/users/search?q=' + encodeURIComponent(q));
+    let rows = await api('/api/users/search?q=' + encodeURIComponent(q)); if(!Array.isArray(rows)) rows = [];
     $('#searchRes').innerHTML = rows.length ? rows.map(u=>`
       <div class="pay-step">
         <div class="avatar">${esc((u.nickname||'?')[0].toUpperCase())}</div>
