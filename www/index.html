@@ -367,52 +367,26 @@ async function loadMe(){
 // ===== SOCKET =====
 function initSocket(){
   if(socket || !currentUser) return;
-  socket = io(API_URL, { transports:['polling','websocket'] });
   function setNetStatus(on){ var el=document.getElementById('netStatus'); var t=document.getElementById('netStatusText'); if(el){ el.className='net-status '+(on?'on':'off'); } if(t){ t.textContent = on?'Готов к общению':'Нет связи'; } }
-  socket.on('connect', ()=>{ console.log('socket connected'); try{ setNetStatus(true); }catch(e){} socket.emit('auth', { userId: currentUser.id }); });
-  socket.on('disconnect', ()=>{ try{ setNetStatus(false); }catch(e){} });
-  socket.on('reconnect', ()=>{ try{ socket.emit('auth', { userId: currentUser.id }); }catch(e){} });
-  socket.on('disconnect', ()=>{ console.log('socket disconnected'); });
-  socket.on('message', (msg)=>{
-    if(currentPage === 'chat' && currentChat && (msg.from_id===currentChat.id || msg.to_id===currentChat.id)){
-      loadMessages();
-    } else {
-      toast('💬 Новое сообщение','crystal');
-    }
+  try{ setNetStatus(false); var tx=document.getElementById('netStatusText'); if(tx) tx.textContent='Сервер просыпается…'; }catch(e){}
+  fetch(API_URL + '/api/health').catch(()=>{}).then(()=>{
+    if(socket) return;
+    socket = io(API_URL, { transports:['polling','websocket'], reconnection:true, reconnectionDelay:1500, reconnectionAttempts:Infinity });
+    socket.on('connect', ()=>{ console.log('socket connected'); try{ setNetStatus(true); }catch(e){} socket.emit('auth', { userId: currentUser.id }); });
+    socket.on('reconnect', ()=>{ try{ socket.emit('auth', { userId: currentUser.id }); }catch(e){} });
+    socket.on('disconnect', ()=>{ try{ setNetStatus(false); }catch(e){} console.log('socket disconnected'); });
+    socket.on('message', (msg)=>{
+      if(currentPage === 'chat' && currentChat && (msg.from_id===currentChat.id || msg.to_id===currentChat.id)){ loadMessages(); }
+      else { try{ toast('💬 Новое сообщение','crystal'); }catch(e){} }
+    });
+    socket.on('call-offer', async (d)=>{ try{ toast('Входящий звонок от '+d.from,'crystal'); }catch(e){} if(callActive && callTarget !== d.from) return; callTarget = d.from; callActive = true; callUI(`<h2>📞 Входящий звонок</h2><p id="callStatus">От ${d.from}</p><button class="btn crystal" onclick="acceptCall('${d.from}', ${JSON.stringify(d.offer).replace(/"/g,'&quot;')})">Принять</button> <button class="btn ghost" onclick="rejectCall('${d.from}')">Отклонить</button>`); startRing(); });
+    socket.on('call-answer', async (d)=>{ stopRing(); if(!pc) return; await pc.setRemoteDescription(new RTCSessionDescription(d.answer)); callStarted(); });
+    socket.on('call-ice', async (d)=>{ if(pc) try{ await pc.addIceCandidate(new RTCIceCandidate(d.candidate)); }catch(e){} });
+    socket.on('call-end', ()=>{ stopRing(); try{ hangup(); }catch(e){} });
+    socket.on('call-reject', ()=>{ stopRing(); callUI('<h2>Звонок отклонён</h2><button class="btn ghost" onclick="hideCallUI()">Закрыть</button>'); setTimeout(function(){ try{ hangup(); }catch(e){} }, 1500); });
   });
 }
 
-(async function init(){
-  applyTheme();
-  await loadMe();
-  if(!currentUser) render();
-  else initSocket();
-})();
-</script>
-
-<script>
-if (window.visualViewport) {
-  const vv = window.visualViewport;
-  function fixKb() {
-    const h = vv.height;
-    document.documentElement.style.setProperty('--kb', (window.innerHeight - h) + 'px');
-    document.body.style.paddingBottom = (window.innerHeight - h) + 'px';
-    window.scrollTo(0, 0);
-  }
-  vv.addEventListener('resize', fixKb);
-  vv.addEventListener('scroll', fixKb);
-}
-</script>
-
-<script>
-// ==== ЗВОНКИ (WebRTC) ====
-let pc=null, localStream=null, callTarget=null, callTimer=null, ringTimer=null, callActive=false;
-const RTC_CFG = { iceServers: [
-  { urls: 'stun:stun.l.google.com:19302' },
-  { urls: 'stun:stun1.l.google.com:19302' },
-  { urls: 'turn:free.expressturn.com:3478', username: '000000002092388734', credential: 'hLJdGxtDrgYmtIB4JWcBgXm6Xw0=' },
-  { urls: 'turn:free.expressturn.com:3478?transport=tcp', username: '000000002092388734', credential: 'hLJdGxtDrgYmtIB4JWcBgXm6Xw0=' }
-] };
 
 function callUI(html){ let d=document.getElementById('callOverlay'); if(!d){ d=document.createElement('div'); d.id='callOverlay'; d.style.cssText='position:fixed;inset:0;background:#0a0f1e;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;padding:20px;text-align:center'; document.body.appendChild(d);} d.innerHTML=html; d.style.display='flex'; }
 function hideCallUI(){ const d=document.getElementById('callOverlay'); if(d) d.style.display='none'; }
