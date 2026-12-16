@@ -444,8 +444,8 @@ socket.on('call-answer', async (d)=>{
   callStarted();
 });
 socket.on('call-ice', async (d)=>{ if(pc) try{ await pc.addIceCandidate(new RTCIceCandidate(d.candidate)); }catch(e){} });
-socket.on('call-end', ()=>{ stopRing(); hangup(); });
-socket.on('call-reject', ()=>{ stopRing(); callUI('<h2>Звонок отклонён</h2><button class="btn ghost" onclick="hideCallUI()">Закрыть</button>'); setTimeout(hangup, 1500); });
+socket.on('call-end', ()=>{ stopRing(); try{ hangup(); }catch(e){} });
+socket.on('call-reject', ()=>{ stopRing(); callUI('<h2>Звонок отклонён</h2><button class="btn ghost" onclick="hideCallUI()">Закрыть</button>'); setTimeout(function(){ try{ hangup(); }catch(e){} }, 1500); });
 
 function callStarted(){
   stopRing();
@@ -465,8 +465,9 @@ function toggleMute(){
   if(b) b.textContent = t.enabled ? '🎙 Микрофон вкл' : '🔇 Микрофон выкл';
 }
 function endCall(){
-  if(callTarget) socket.emit('call-end', { to: callTarget, from: currentUser.id });
+  try{ if(callTarget) socket.emit('call-end', { to: callTarget, from: currentUser.id }); }catch(e){}
   hangup();
+  setTimeout(function(){ try{ hangup(); }catch(e){} }, 300);
 }
 window.rejectCall = (from)=>{ socket.emit('call-reject', { to: from, from: currentUser.id }); stopRing(); hideCallUI(); callActive=false; };
 function hangup(){
