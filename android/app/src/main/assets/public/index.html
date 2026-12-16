@@ -81,6 +81,23 @@ h3{font-size:15px;margin-bottom:8px;font-weight:800}
 .chat-input-bar input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-size:15px;padding:10px 0}
 .chat-send{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#22d3ee,#3b82f6);border:none;color:#001018;font-size:18px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 16px rgba(34,211,238,.5)}
 
+
+.net-status{display:flex;align-items:center;gap:6px;font-size:11px;padding:4px 10px;border-radius:12px;border:1px solid var(--border);background:var(--card2);color:var(--muted);margin-left:10px}
+.net-status .dot{width:8px;height:8px;border-radius:50%;background:#ff3b5c;box-shadow:0 0 8px #ff3b5c}
+.net-status.on{color:var(--crystal);border-color:rgba(34,211,238,.4)}
+.net-status.on .dot{background:var(--crystal);box-shadow:0 0 10px var(--crystal)}
+
+
+.rec-bar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--card2);border:1px solid var(--border);border-radius:18px;color:var(--text)}
+.rec-dot{width:10px;height:10px;border-radius:50%;background:#ff3b5c;box-shadow:0 0 8px #ff3b5c;animation:recpulse 1s infinite}
+@keyframes recpulse{0%{opacity:1}50%{opacity:.3}100%{opacity:1}}
+.rec-time{font-variant-numeric:tabular-nums;font-weight:700}
+.rec-cancel{color:#ff3b5c;font-size:13px;background:none;border:none}
+.voice-player{display:flex;align-items:center;gap:8px}
+.voice-play{width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.25);color:#fff;border:none;font-size:14px;display:flex;align-items:center;justify-content:center}
+.voice-bar{width:120px;height:4px;background:rgba(0,0,0,.25);border-radius:2px;overflow:hidden}
+.voice-bar span{display:block;height:100%;background:#fff;width:0%}
+
 </style>
 </head>
 <body>
@@ -180,7 +197,7 @@ async function login(){
 function logout(){ token=null; currentUser=null; localStorage.removeItem('nova_token'); render(); }
 
 function renderHeader(){
-  return `<div class="header"><div class="logo" onclick="goTo('chats')">💎 NOVA</div>
+  return `<div class="header"><div class="logo" onclick="goTo('chats')">💎 NOVA</div><div id="netStatus" class="net-status off"><span class="dot"></span><span id="netStatusText">Нет связи</span></div>
     <div class="flex">
       <button class="icon-btn" onclick="toggleTheme()">${theme==='dark'?'☀️':'🌙'}</button>
       <button class="icon-btn" onclick="logout()">🚪</button>
@@ -260,7 +277,7 @@ async function loadMessages(){
       box.innerHTML = msgs.length ? msgs.map(m=>`
         <div style="display:flex;justify-content:${m.from_id===currentUser.id?'flex-end':'flex-start'};margin-bottom:8px">
           <div style="max-width:70%;padding:10px 14px;border-radius:14px;background:${m.from_id===currentUser.id?'var(--crystal)':'var(--bg2)'};color:${m.from_id===currentUser.id?'#001018':'var(--text)'}">
-            <div style="font-size:13px">${esc(m.text)}</div>
+            ${m.audio ? `<audio controls src="${m.audio}" style="max-width:200px"></audio>` : (m.media ? `<img src="${m.media}" style="max-width:220px;border-radius:10px;display:block">` : `<div style="font-size:13px">${esc(m.text)}</div>`)}
             <div style="font-size:10px;opacity:.6;margin-top:4px">${fdate(m.created_at)}</div>
           </div>
         </div>
@@ -290,7 +307,7 @@ function renderChat(){
       <div class="chat-avatar sm">${esc(initial)}</div>
       <div class="chat-head-info">
         <div class="chat-head-name">${esc(nick)}</div>
-        <div class="chat-head-status">был(а) недавно</div>
+        <div class="chat-head-status" id="chatStatus">был(а) недавно</div>
       </div>
       <button class="chat-icon" onclick="startCall()">📞</button><button class="chat-icon" onclick="startVideoCall()">📹</button>
       <button class="chat-icon">⋮</button>
@@ -298,7 +315,7 @@ function renderChat(){
     <div class="chat-messages" id="chatBox"><p class="muted center">Загрузка...</p></div>
     <div class="chat-input-bar">
       <input id="msgInput" placeholder="Сообщение..." autocomplete="off">
-      <button class="chat-send" onclick="sendMsg()">➤</button>
+      <button class="chat-send" onclick="pickPhoto()">📎</button><button class="chat-send" onclick="startVoice()" id="voiceBtn">🎤</button><button class="chat-send" onclick="sendMsg()">➤</button>
     </div>
   </div>`;
 }
@@ -348,7 +365,9 @@ async function loadMe(){
 function initSocket(){
   if(socket || !currentUser) return;
   socket = io(API_URL, { transports:['polling','websocket'] });
-  socket.on('connect', ()=>{ console.log('socket connected'); try{ toast('Сокет подключён','green'); }catch(e){} socket.emit('auth', { userId: currentUser.id }); });
+  function setNetStatus(on){ var el=document.getElementById('netStatus'); var t=document.getElementById('netStatusText'); if(el){ el.className='net-status '+(on?'on':'off'); } if(t){ t.textContent = on?'Готов к общению':'Нет связи'; } }
+  socket.on('connect', ()=>{ console.log('socket connected'); try{ setNetStatus(true); }catch(e){} socket.emit('auth', { userId: currentUser.id }); });
+  socket.on('disconnect', ()=>{ try{ setNetStatus(false); }catch(e){} });
   socket.on('reconnect', ()=>{ try{ socket.emit('auth', { userId: currentUser.id }); }catch(e){} });
   socket.on('disconnect', ()=>{ console.log('socket disconnected'); });
   socket.on('message', (msg)=>{
@@ -578,6 +597,96 @@ setInterval(function(){
     }
   }catch(_){}
 }, 60000);
+</script>
+
+<script>
+function fmtLastSeen(ts){
+  if(!ts) return 'был(а) давно';
+  var diff = Date.now() - ts;
+  if(diff < 60000) return 'в сети';
+  var m = Math.floor(diff/60000);
+  if(m < 60) return 'был(а) ' + m + ' мин назад';
+  var h = Math.floor(m/60);
+  if(h < 24) return 'был(а) ' + h + ' ч назад';
+  var d = Math.floor(h/24);
+  return 'был(а) ' + d + ' дн назад';
+}
+async function refreshChatStatus(){
+  try{
+    if(typeof currentChat==='undefined' || !currentChat) return;
+    var rows = await api('/api/users/search?q=' + encodeURIComponent(currentChat.nick));
+    if(Array.isArray(rows)){
+      var u = rows.find(function(x){ return x.id === currentChat.id; });
+      var el = document.getElementById('chatStatus');
+      if(el && u) el.textContent = fmtLastSeen(u.last_seen);
+    }
+  }catch(e){}
+}
+setInterval(function(){ if(typeof currentPage!=='undefined' && currentPage==='chat') refreshChatStatus(); }, 30000);
+setTimeout(refreshChatStatus, 1500);
+</script>
+
+<script>
+let recSec=0, recInt=null, recCancelled=false;
+function showRecBar(){
+  let bar=document.getElementById('recBar');
+  if(!bar){ bar=document.createElement('div'); bar.id='recBar'; bar.className='rec-bar'; bar.style.cssText='position:fixed;left:12px;right:12px;bottom:80px;z-index:99'; document.body.appendChild(bar); }
+  bar.innerHTML='<span class="rec-dot"></span><span class="rec-time" id="recTime">00:00</span><span style="flex:1"></span><button class="rec-cancel" onclick="cancelVoice()">Отмена</button><button class="rec-cancel" style="color:var(--crystal)" onclick="stopVoice()">Отправить</button>';
+  recSec=0; recCancelled=false;
+  if(recInt) clearInterval(recInt);
+  recInt=setInterval(()=>{ recSec++; const m=String(Math.floor(recSec/60)).padStart(2,'0'); const s2=String(recSec%60).padStart(2,'0'); const el=document.getElementById('recTime'); if(el) el.textContent=m+':'+s2; },1000);
+}
+function hideRecBar(){ const bar=document.getElementById('recBar'); if(bar) bar.remove(); if(recInt){ clearInterval(recInt); recInt=null; } }
+function cancelVoice(){ recCancelled=true; if(mediaRec && mediaRec.state==='recording'){ mediaRec.onstop=null; mediaRec.stop(); } try{ if(window.__recStream) window.__recStream.getTracks().forEach(t=>t.stop()); }catch(e){} hideRecBar(); const b=document.getElementById('voiceBtn'); if(b) b.textContent='🎤'; }
+</script>
+
+<script>
+async function startVoice(){
+  if(mediaRec && mediaRec.state==='recording'){ stopVoice(); return; }
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    window.__recStream = stream;
+    mediaRec = new MediaRecorder(stream);
+    chunks = [];
+    mediaRec.ondataavailable = e => { if(e.data.size>0) chunks.push(e.data); };
+    mediaRec.onstop = async () => {
+      hideRecBar();
+      if(recCancelled){ try{stream.getTracks().forEach(t=>t.stop());}catch(e){} return; }
+      const blob = new Blob(chunks, {type:'audio/webm'});
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try{ await api('/api/messages','POST',{to:currentChat.id, audio:reader.result}); loadMessages(); }catch(e){}
+      };
+      reader.readAsDataURL(blob);
+      try{ stream.getTracks().forEach(t=>t.stop()); }catch(e){}
+      const b=document.getElementById('voiceBtn'); if(b) b.textContent='🎤';
+    };
+    mediaRec.start();
+    showRecBar();
+    const b=document.getElementById('voiceBtn'); if(b) b.textContent='⏹';
+  }catch(e){ try{ toast('Нет доступа к микрофону','error'); }catch(_){} }
+}
+function stopVoice(){ if(mediaRec && mediaRec.state==='recording') mediaRec.stop(); }
+</script>
+
+<script>
+function pickPhoto(){
+  var inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
+  inp.onchange=async function(){
+    var f=inp.files[0]; if(!f) return;
+    try{
+      var img=await new Promise(function(res,rej){ var i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=URL.createObjectURL(f); });
+      var max=1024, w=img.width, h=img.height;
+      if(w>max||h>max){ var k=Math.min(max/w,max/h); w=Math.round(w*k); h=Math.round(h*k); }
+      var c=document.createElement('canvas'); c.width=w; c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      var b64=c.toDataURL('image/jpeg',0.7);
+      await api('/api/messages','POST',{to:currentChat.id, media:b64, media_type:'image'});
+      loadMessages();
+    }catch(e){ try{ toast('Не удалось отправить фото','error'); }catch(_){} }
+  };
+  inp.click();
+}
 </script>
 </body>
 </html>
