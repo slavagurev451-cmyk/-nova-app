@@ -107,7 +107,7 @@ h3{font-size:15px;margin-bottom:8px;font-weight:800}
 <script>
 "use strict";
 const API_URL = 'https://nova-server-549u.onrender.com';
-const VERSION = '2.0';
+const VERSION = '3.0';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"'`\\]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;','\\':'&#92;'}[m]));
 const fdate = ts => new Date(ts).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
@@ -274,14 +274,16 @@ async function loadMessages(){
     const msgs = await api('/api/messages/' + currentChat.id);
     const box = $('#chatBox');
     if(box){
-      box.innerHTML = msgs.length ? msgs.map(m=>`
+      let lastDay='';
+    function dayLabel(ts){ const d=new Date(ts); const today=new Date(); const y=new Date(Date.now()-86400000); const same=(a,b)=>a.toDateString()===b.toDateString(); if(same(d,today)) return 'Сегодня'; if(same(d,y)) return 'Вчера'; return d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'}); }
+    box.innerHTML = msgs.length ? msgs.map(m=>{ let dl=dayLabel(m.created_at); let sep=''; if(dl!==lastDay){ lastDay=dl; sep=`<div style="text-align:center;margin:10px 0"><span style="background:var(--card2);color:var(--muted);font-size:11px;padding:3px 10px;border-radius:10px">${dl}</span></div>`; } return sep + `
         <div style="display:flex;justify-content:${m.from_id===currentUser.id?'flex-end':'flex-start'};margin-bottom:8px">
           <div style="max-width:70%;padding:10px 14px;border-radius:14px;background:${m.from_id===currentUser.id?'var(--crystal)':'var(--bg2)'};color:${m.from_id===currentUser.id?'#001018':'var(--text)'}">
             ${m.audio ? `<audio controls src="${m.audio}" style="max-width:200px"></audio>` : (m.media ? `<img src="${m.media}" style="max-width:220px;border-radius:10px;display:block">` : `<div style="font-size:13px">${esc(m.text)}</div>`)}
             <div style="font-size:10px;opacity:.6;margin-top:4px">${fdate(m.created_at)}</div>
           </div>
         </div>
-      `).join('') : '<p class="muted center">Начни диалог</p>';
+      `;}).join('') : '<p class="muted center">Начни диалог</p>';
       box.scrollTop = box.scrollHeight;
     }
   }catch(e){ toast(e.message,'error'); }
