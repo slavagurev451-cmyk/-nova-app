@@ -418,6 +418,7 @@ function createPC(){
 }
 
 socket.on('call-offer', async (d)=>{
+  try{ toast('Входящий звонок от '+d.from,'crystal'); }catch(e){}
   if(callActive && callTarget !== d.from) return;
   callTarget = d.from; callActive = true;
   callUI(`<h2>📞 Входящий звонок</h2><p id="callStatus">От ${d.from}</p><button class="btn crystal" onclick="acceptCall('${d.from}', ${JSON.stringify(d.offer).replace(/"/g,'&quot;')})">Принять</button> <button class="btn ghost" onclick="rejectCall('${d.from}')">Отклонить</button>`);
