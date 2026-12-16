@@ -347,8 +347,10 @@ async function loadMe(){
 // ===== SOCKET =====
 function initSocket(){
   if(socket || !currentUser) return;
-  socket = io(API_URL, { transports:['websocket'] });
-  socket.on('connect', ()=> socket.emit('auth', { userId: currentUser.id }));
+  socket = io(API_URL, { transports:['polling','websocket'] });
+  socket.on('connect', ()=>{ console.log('socket connected'); socket.emit('auth', { userId: currentUser.id }); });
+  socket.on('reconnect', ()=>{ try{ socket.emit('auth', { userId: currentUser.id }); }catch(e){} });
+  socket.on('disconnect', ()=>{ console.log('socket disconnected'); });
   socket.on('message', (msg)=>{
     if(currentPage === 'chat' && currentChat && (msg.from_id===currentChat.id || msg.to_id===currentChat.id)){
       loadMessages();
