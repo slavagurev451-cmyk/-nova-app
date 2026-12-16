@@ -292,7 +292,7 @@ function renderChat(){
         <div class="chat-head-name">${esc(nick)}</div>
         <div class="chat-head-status">был(а) недавно</div>
       </div>
-      <button class="chat-icon" onclick="startCall()">📞</button>
+      <button class="chat-icon" onclick="startCall()">📞</button><button class="chat-icon" onclick="startVideoCall()">📹</button>
       <button class="chat-icon">⋮</button>
     </div>
     <div class="chat-messages" id="chatBox"><p class="muted center">Загрузка...</p></div>
@@ -398,6 +398,7 @@ function beep(){ try{ const ac=new (window.AudioContext||window.webkitAudioConte
 function startRing(){ stopRing(); beep(); ringTimer=setInterval(beep, 2000); }
 function stopRing(){ if(ringTimer){ clearInterval(ringTimer); ringTimer=null; } }
 
+function startVideoCall(){ return startCall(); }
 async function startCall(){
   if(callActive) return;
   const to = currentChat.id;
@@ -472,7 +473,7 @@ function endCall(){
   hangup();
   setTimeout(function(){ try{ hangup(); }catch(e){} }, 300);
 }
-window.rejectCall = (from)=>{ socket.emit('call-reject', { to: from, from: currentUser.id }); stopRing(); hideCallUI(); callActive=false; };
+window.rejectCall = (from)=>{ socket.emit('call-reject', { to: from, from: currentUser.id }); stopRing(); hideCallUI(); callActive=false; try{ api('/api/messages','POST',{to:from, text:'📞 Пропущенный звонок'}); }catch(e){} };
 function hangup(){
   stopRing(); if(pc){ try{pc.close();}catch(e){} pc=null; } if(localStream){ localStream.getTracks().forEach(t=>t.stop()); localStream=null; }
   if(callTimer){ clearTimeout(callTimer); callTimer=null; }
@@ -529,6 +530,54 @@ document.addEventListener('deviceready', async () => {
   });
   window.addEventListener('focus', tryRestore);
 })();
+</script>
+
+<script>
+// ==== САМОВОССТАНОВЛЕНИЕ ====
+window.addEventListener('error', function(e){
+  console.log('global error', e.message);
+  try{ if(typeof toast==='function') toast('Сбой, переподключаемся…','error'); }catch(_){}
+  try{ if(typeof socket!=='undefined' && socket && !socket.connected) socket.connect(); }catch(_){}
+});
+window.addEventListener('unhandledrejection', function(e){
+  console.log('unhandled rejection', e.reason && e.reason.message);
+});
+// авто-ретрай fetch-обёртки (если api падает — повтор)
+(function(){
+  if(typeof api==='function' && !api.__wrapped){
+    var orig = api;
+    window.api = function(url, method, body){
+      method = method || 'GET';
+      return (function attempt(n){
+        return orig(url, method, body).catch(function(err){
+          if(n > 0){ return new Promise(function(r){ setTimeout(r, 1200); }).then(function(){ return attempt(n-1); }); }
+          throw err;
+        });
+      })(2);
+    };
+    window.api.__wrapped = true;
+  }
+})();
+// проверка сокета каждые 10 сек
+setInterval(function(){
+  try{
+    if(typeof socket!=='undefined' && socket && typeof currentUser!=='undefined' && currentUser && !socket.connected){
+      socket.connect();
+      setTimeout(function(){ try{ socket.emit('auth', { userId: currentUser.id }); }catch(_){} }, 500);
+    }
+  }catch(_){}
+}, 10000);
+// сброс зависшего звонка через 60 сек без ответа
+setInterval(function(){
+  try{
+    if(typeof callActive!=='undefined' && callActive){
+      var el = document.getElementById('callOverlay');
+      if(el && el.style.display !== 'none' && typeof pc!=='undefined' && (!pc || pc.connectionState==='failed' || pc.connectionState==='disconnected')){
+        if(typeof endCall==='function') endCall();
+      }
+    }
+  }catch(_){}
+}, 60000);
 </script>
 </body>
 </html>
