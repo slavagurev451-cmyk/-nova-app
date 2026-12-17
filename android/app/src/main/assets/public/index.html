@@ -394,19 +394,20 @@ function initSocket(){
   fetch(API_URL + '/api/health').catch(()=>{}).then(()=>{
     if(socket) return;
     socket = io(API_URL, { auth: { token: token }, transports: ["polling","websocket"], reconnection: true, reconnectionDelay: 1500, reconnectionAttempts: Infinity });
-    socket.on('connect', ()=>{ console.log('socket connected'); try{ setNetStatus(true); }catch(e){}  });
-    socket.on('reconnect', ()=>{ try{  }catch(e){} });
-    socket.on('disconnect', ()=>{ try{ setNetStatus(false); }catch(e){} console.log('socket disconnected'); });
-    socket.on('message', (msg)=>{ if(currentPage==="chats" && typeof loadChats==="function") loadChats();
+if(socket)socket.on('connect', ()=>{ console.log('socket connected'); try{ setNetStatus(true); }catch(e){}  });
+    if(socket)socket.on('reconnect', ()=>{ try{  }catch(e){} });
+    if(socket)socket.on('disconnect', ()=>{ try{ setNetStatus(false); }catch(e){} console.log('socket disconnected'); });
+    if(socket)socket.on('message', (msg)=>{ if(currentPage==="chats" && typeof loadChats==="function") loadChats();
       if(currentPage === 'chat' && currentChat && (msg.from_id===currentChat.id || msg.to_id===currentChat.id)){ loadMessages(); }
       else { try{ toast('💬 Новое сообщение','crystal'); }catch(e){} }
     });
-  socket.on("typing", (d)=>{ if(currentChat && d.from===currentChat.id){ const el=document.getElementById("typingInd"); if(el){ el.style.display="block"; clearTimeout(window.__typT); window.__typT=setTimeout(()=>el.style.display="none", 2500); } } });
-    socket.on('call-offer', async (d)=>{ try{ toast('Входящий звонок от '+d.from,'crystal'); }catch(e){} if(callActive && callTarget !== d.from) return; callTarget = d.from; callActive = true; callUI(`<h2>📞 Входящий звонок</h2><p id="callStatus">От ${d.from}</p><button class="btn crystal" onclick="acceptCall('${d.from}', ${JSON.stringify(d.offer).replace(/"/g,'&quot;')})">Принять</button> <button class="btn ghost" onclick="rejectCall('${d.from}')">Отклонить</button>`); startRing(); });
-    socket.on('call-answer', async (d)=>{ stopRing(); if(!pc) return; await pc.setRemoteDescription(new RTCSessionDescription(d.answer)); callStarted(); });
-    socket.on('call-ice', async (d)=>{ if(pc) try{ await pc.addIceCandidate(new RTCIceCandidate(d.candidate)); }catch(e){} });
-    socket.on('call-end', ()=>{ stopRing(); try{ hangup(); }catch(e){} });
-    socket.on('call-reject', ()=>{ stopRing(); callUI('<h2>Звонок отклонён</h2><button class="btn ghost" onclick="hideCallUI()">Закрыть</button>'); setTimeout(function(){ try{ hangup(); }catch(e){} }, 1500); });
+  if(socket)socket.on("typing", (d)=>{ if(currentChat && d.from===currentChat.id){ const el=document.getElementById("typingInd"); if(el){ el.style.display="block"; clearTimeout(window.__typT); window.__typT=setTimeout(()=>el.style.display="none", 2500); } } });
+    if(socket)socket.on('call-offer', async (d)=>{ try{ toast('Входящий звонок от '+d.from,'crystal'); }catch(e){} if(callActive && callTarget !== d.from) return; callTarget = d.from; callActive = true; callUI(`<h2>📞 Входящий звонок</h2><p id="callStatus">От ${d.from}</p><button class="btn crystal" onclick="acceptCall('${d.from}', ${JSON.stringify(d.offer).replace(/"/g,'&quot;')})">Принять</button> <button class="btn ghost" onclick="rejectCall('${d.from}')">Отклонить</button>`); startRing(); });
+    if(socket)socket.on('call-answer', async (d)=>{ stopRing(); if(!pc) return; await pc.setRemoteDescription(new RTCSessionDescription(d.answer)); callStarted(); });
+    if(socket)socket.on('call-ice', async (d)=>{ if(pc) try{ await pc.addIceCandidate(new RTCIceCandidate(d.candidate)); }catch(e){} });
+    if(socket)socket.on('call-end', ()=>{ stopRing(); try{ hangup(); }catch(e){} });
+    if(socket)socket.on('call-reject', ()=>{ stopRing(); callUI('<h2>Звонок отклонён</h2><button class="btn ghost" onclick="hideCallUI()">Закрыть</button>'); setTimeout(function(){ try{ hangup(); }catch(e){} }, 1500); });
+    
   });
 }
 
@@ -439,7 +440,7 @@ function createPC(){
   pc.ontrack = e => { const rv=document.getElementById('remoteVideo'); if(rv){ rv.srcObject=e.streams[0]; rv.play().catch(()=>{}); } };
 }
 
-socket.on('call-offer', async (d)=>{
+if(socket)socket.on('call-offer', async (d)=>{
   try{ toast('Входящий звонок от '+d.from,'crystal'); }catch(e){}
   if(callActive && callTarget !== d.from) return;
   callTarget = d.from; callActive = true;
@@ -460,15 +461,15 @@ window.acceptCall = async (from, offer)=>{
   callStarted();
 };
 
-socket.on('call-answer', async (d)=>{
+if(socket)socket.on('call-answer', async (d)=>{
   stopRing();
   if(!pc) return;
   await pc.setRemoteDescription(new RTCSessionDescription(d.answer));
   callStarted();
 });
-socket.on('call-ice', async (d)=>{ if(pc) try{ await pc.addIceCandidate(new RTCIceCandidate(d.candidate)); }catch(e){} });
-socket.on('call-end', ()=>{ stopRing(); try{ hangup(); }catch(e){} });
-socket.on('call-reject', ()=>{ stopRing(); callUI('<h2>Звонок отклонён</h2><button class="btn ghost" onclick="hideCallUI()">Закрыть</button>'); setTimeout(function(){ try{ hangup(); }catch(e){} }, 1500); });
+if(socket)socket.on('call-ice', async (d)=>{ if(pc) try{ await pc.addIceCandidate(new RTCIceCandidate(d.candidate)); }catch(e){} });
+if(socket)socket.on('call-end', ()=>{ stopRing(); try{ hangup(); }catch(e){} });
+if(socket)socket.on('call-reject', ()=>{ stopRing(); callUI('<h2>Звонок отклонён</h2><button class="btn ghost" onclick="hideCallUI()">Закрыть</button>'); setTimeout(function(){ try{ hangup(); }catch(e){} }, 1500); });
 
 function callStarted(){
   stopRing();
