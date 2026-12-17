@@ -1221,7 +1221,7 @@ function renderSettings(){
     <div class="settings-group">
       <div class="settings-item" onclick="openSub('data')"><div class="settings-ico">💾</div><div><div class="settings-title">Данные и память</div><div class="settings-desc">Кэш, медиа</div></div></div>
       <div class="settings-item" onclick="openSub('lang')"><div class="settings-ico">🌐</div><div><div class="settings-title">Язык</div><div class="settings-desc">${window.__lang==="en"?"English":"Русский"}</div></div></div>
-      <div class="settings-item" onclick="openSub('about')"><div class="settings-ico">ℹ️</div><div><div class="settings-title">О приложении</div><div class="settings-desc">Nova v${VERSION}</div></div></div>
+      <div class="settings-item" onclick="openSub('about')"><div class="settings-ico">ℹ️</div><div><div class="settings-title">О приложении</div><div class="settings-desc">Nova v${VERSION}</div></div><div class="settings-item" onclick="doLogout()" style="margin-top:10px;border-color:rgba(239,68,68,.35);background:rgba(239,68,68,.08);"><div class="settings-ico">🚪</div><div><div class="settings-title" style="color:#f87171;">Выйти</div><div class="settings-desc">Выход из аккаунта</div></div></div>v></div>
     </div>
   </div>`;
 }
@@ -2004,6 +2004,365 @@ async function __requestPerms(){
   }
   createChannels();
   setTimeout(createChannels, 1500);
+})();
+</script>
+<script>
+/* === NOVA: logout === */
+function doLogout(){
+  try{
+    if(typeof socket !== "undefined" && socket && socket.disconnect) socket.disconnect();
+    localStorage.removeItem("nova_token");
+    localStorage.removeItem("nova_user");
+    try{ token = null; currentUser = null; currentChat = null; currentPage = "chats"; }catch(e){}
+    callActive = false; callTarget = null;
+  }catch(e){}
+  try{ location.reload(); }catch(e){}
+}
+</script>
+<script>window.__logoutBtnAdded=1;</script>
+<script>
+/* === NOVA: block self-chat === */
+(function(){
+  const _orig = window.renderSearchResults;
+  if(typeof _orig === "function" && !_orig.__selfPatched){
+    window.renderSearchResults = function(list){
+      try{ list = (list||[]).filter(u => !currentUser || u.id !== currentUser.id); }catch(e){}
+      return _orig(list);
+    };
+    window.renderSearchResults.__selfPatched = true;
+  }
+})();
+</script>
+<script>
+/* === NOVA: auto notif request + instruction fallback === */
+(function(){
+  async function askNotif(){
+    try{
+      if(!(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.PushNotifications)) return false;
+      const PN = Capacitor.Plugins.PushNotifications;
+      let r = await PN.requestPermissions();
+      if(!r || r.receive !== "granted"){
+        // Android мог больше не показать диалог — проверим статус
+        try{ const chk = await PN.checkPermissions(); if(chk && chk.receive === "granted") r = chk; }catch(e){}
+      }
+      if(r && r.receive === "granted"){
+        try{ await PN.register(); }catch(e){}
+        return true;
+      }
+      return false;
+    }catch(e){ return false; }
+  }
+
+  window.__askNotif = askNotif;
+
+  // при старте (когда есть токен) — один раз пробуем запросить
+  let tries=0;
+  const t=setInterval(async ()=>{
+    tries++;
+    try{
+      if(typeof token !== "undefined" && token){
+        clearInterval(t);
+        const ok = await askNotif();
+        if(!ok){ try{ __renderPermBanner && __renderPermBanner(); }catch(e){} }
+      }
+    }catch(e){}
+    if(tries>30) clearInterval(t);
+  }, 800);
+
+  // перехватываем «Разрешить всё»: если не выдано — показываем инструкцию
+  const _origReq = window.__requestPerms;
+  if(typeof _origReq === "function" && !_origReq.__notifPatched){
+    window.__requestPerms = async function(){
+      try{
+        const ok = await askNotif();
+        if(!ok){
+          try{ toast("Включите уведомления: Настройки → Приложения → NOVA → Уведомления","error"); }catch(e){}
+        }
+        return _origReq.apply(this, arguments);
+      }catch(e){ return _origReq.apply(this, arguments); }
+    };
+    window.__requestPerms.__notifPatched = true;
+  }
+})();
+</script>
+
+<style>
+/* === NOVA: wow design v1 === */
+:root{
+  --nv-cyan:#22d3ee; --nv-violet:#a855f7; --nv-pink:#f472b6;
+  --nv-grad:linear-gradient(135deg,#22d3ee 0%,#6366f1 50%,#a855f7 100%);
+  --nv-grad-soft:linear-gradient(135deg,rgba(34,211,238,.18),rgba(168,85,247,.18));
+  --nv-glow:0 0 24px rgba(34,211,238,.45), 0 0 60px rgba(168,85,247,.25);
+}
+/* ripple */
+.nova-ripple{position:relative;overflow:hidden;}
+.nova-ripple::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--rx,50%) var(--ry,50%),rgba(255,255,255,.35),transparent 45%);opacity:0;transition:opacity .35s;}
+.nova-ripple:active::after{opacity:1;transition:opacity 0s;}
+
+/* buttons */
+.nova-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:16px;border:none;font-weight:800;font-size:14px;color:#fff;background:var(--nv-grad);box-shadow:var(--nv-glow);cursor:pointer;transition:transform .15s cubic-bezier(.34,1.56,.64,1),box-shadow .25s,filter .2s;position:relative;overflow:hidden;}
+.nova-btn:hover{transform:translateY(-2px) scale(1.02);filter:brightness(1.08);}
+.nova-btn:active{transform:scale(.96);}
+.nova-btn.ghost{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);box-shadow:none;color:#e8eaf2;}
+.nova-btn.danger{background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 0 24px rgba(239,68,68,.4);}
+.nova-btn.icon{width:46px;height:46px;padding:0;border-radius:50%;font-size:20px;}
+.nova-btn.icon.ghost{background:rgba(255,255,255,.06);}
+
+/* chat send buttons (override) */
+.chat-send{border-radius:50% !important;width:46px;height:46px;display:flex;align-items:center;justify-content:center;background:var(--nv-grad-soft) !important;border:1px solid rgba(255,255,255,.12) !important;color:#fff;font-size:20px;transition:transform .15s cubic-bezier(.34,1.56,.64,1),box-shadow .25s;}
+.chat-send:hover{transform:translateY(-2px) scale(1.06);box-shadow:var(--nv-glow);}
+.chat-send:active{transform:scale(.92);}
+.chat-send:last-child{background:var(--nv-grad) !important;box-shadow:var(--nv-glow);font-weight:900;}
+
+/* header buttons */
+.chat-icon{border-radius:14px !important;padding:8px 12px !important;background:rgba(255,255,255,.06) !important;border:1px solid rgba(255,255,255,.12) !important;transition:transform .15s cubic-bezier(.34,1.56,.64,1),box-shadow .25s,background .2s;}
+.chat-icon:hover{transform:translateY(-2px) scale(1.05);box-shadow:var(--nv-glow);background:rgba(34,211,238,.12) !important;}
+
+/* message appear animation */
+@keyframes nvMsgIn{from{opacity:0;transform:translateY(10px) scale(.98);}to{opacity:1;transform:none;}}
+#chatBox > div{animation:nvMsgIn .28s cubic-bezier(.34,1.56,.64,1) both;}
+
+/* bottom nav active glow + pulse */
+.bottom-nav button.active{position:relative;}
+.bottom-nav button.active::before{content:"";position:absolute;inset:-6px;border-radius:18px;background:radial-gradient(circle,rgba(34,211,238,.35),transparent 70%);filter:blur(8px);animation:nvPulse 2.2s ease-in-out infinite;}
+@keyframes nvPulse{0%,100%{opacity:.55;transform:scale(.96);}50%{opacity:1;transform:scale(1.06);}}
+
+/* unread badge pulse */
+.chat-badge{animation:nvBadge 1.6s ease-in-out infinite;}
+@keyframes nvBadge{0%,100%{box-shadow:0 0 0 0 rgba(34,211,238,.55);}50%{box-shadow:0 0 0 8px rgba(34,211,238,0);}}
+
+/* chat cards hover glow */
+.chat-card{transition:transform .18s,box-shadow .25s,border-color .25s;}
+.chat-card:hover{transform:translateY(-1px);box-shadow:0 10px 30px rgba(34,211,238,.15);border-color:rgba(34,211,238,.3);}
+
+/* input focus glow */
+#msgInput:focus{box-shadow:0 0 0 2px rgba(34,211,238,.35),0 0 24px rgba(34,211,238,.2);outline:none;}
+
+/* online dot pulse */
+.online-dot{animation:nvOnline 1.8s ease-in-out infinite;}
+@keyframes nvOnline{0%,100%{box-shadow:0 0 0 0 rgba(34,211,238,.6);}50%{box-shadow:0 0 0 6px rgba(34,211,238,0);}}
+
+/* screen enter */
+.page-enter{animation:nvPage .32s cubic-bezier(.34,1.56,.64,1) both;}
+@keyframes nvPage{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+
+/* glass panel upgrade */
+.panel,.settings-card,.profile-card,.chat-card,.modal-box,.auth-box{backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);}
+</style>
+<script>
+/* === NOVA: wow design v1 === */
+(function(){
+  // ripple on buttons
+  document.addEventListener("pointerdown", (e)=>{
+    const t = e.target.closest(".nova-btn,.chat-send,.chat-icon,.bottom-nav button,.settings-item,.btn");
+    if(!t) return;
+    const r = t.getBoundingClientRect();
+    t.style.setProperty("--rx", ((e.clientX-r.left)/r.width*100)+"%");
+    t.style.setProperty("--ry", ((e.clientY-r.top)/r.height*100)+"%");
+    t.classList.add("nova-ripple");
+  }, {passive:true});
+
+  // subtle parallax of bg blobs
+  let mx=0,my=0;
+  document.addEventListener("pointermove", (e)=>{
+    mx = (e.clientX/window.innerWidth - .5) * 12;
+    my = (e.clientY/window.innerHeight - .5) * 12;
+    document.querySelectorAll("body").forEach(b=>{ b.style.backgroundPosition = (mx*0.3)+"px "+(my*0.3)+"px"; });
+  }, {passive:true});
+})();
+</script>
+<script>
+/* === NOVA: svg icons v1 === */
+(function(){
+  const ICONS = {
+    chats: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+    search: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+    profile: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+    settings: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+    video: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>',
+    ban: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>',
+    mic: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>',
+    cam: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>',
+    clip: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+    send: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>',
+    logout: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>'
+  };
+  window.__NOVA_ICON = ICONS;
+
+  function patch(){
+    try{
+      // bottom nav buttons: replace emoji content by svg based on text
+      document.querySelectorAll(".bottom-nav button").forEach(b=>{
+        const txt = (b.textContent||"").toLowerCase();
+        let ic=null;
+        if(txt.includes("чат")) ic=ICONS.chats;
+        else if(txt.includes("поиск")) ic=ICONS.search;
+        else if(txt.includes("профиль")) ic=ICONS.profile;
+        if(ic && !b.querySelector("svg")){
+          const span=document.createElement("span");
+          span.innerHTML=ic;
+          b.insertBefore(span, b.firstChild);
+        }
+      });
+      // chat header icons
+      document.querySelectorAll(".chat-icon").forEach(b=>{
+        const oc=b.getAttribute("onclick")||"";
+        let ic=null;
+        if(oc.includes("startCall(true)")) ic=ICONS.video;
+        else if(oc.includes("startCall()")) ic=ICONS.phone;
+        else if(oc.includes("toggleBlock")) ic=ICONS.ban;
+        if(ic && !b.querySelector("svg")){ b.innerHTML=ic; }
+      });
+      // chat send icons
+      document.querySelectorAll(".chat-send").forEach(b=>{
+        const oc=b.getAttribute("onclick")||"";
+        let ic=null;
+        if(oc.includes("startVoice")) ic=ICONS.mic;
+        else if(oc.includes("startCircle")) ic=ICONS.cam;
+        else if(oc.includes("pickFile")) ic=ICONS.clip;
+        else if(oc.includes("toggleTTL")) ic=ICONS.clock;
+        else if(oc.includes("sendMsg")) ic=ICONS.send;
+        if(ic && !b.querySelector("svg")){ b.innerHTML=ic; }
+      });
+    }catch(e){}
+  }
+
+  patch();
+  setTimeout(patch, 800);
+  setTimeout(patch, 2000);
+  setTimeout(patch, 4000);
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) patch(); });
+})();
+</script>
+
+<style>
+/* === NOVA: wow design v2 === */
+/* animated bg blobs */
+@keyframes nvDrift1{0%,100%{transform:translate(0,0) scale(1);}50%{transform:translate(30px,-20px) scale(1.08);}}
+@keyframes nvDrift2{0%,100%{transform:translate(0,0) scale(1);}50%{transform:translate(-25px,18px) scale(1.05);}}
+body::before,body::after{content:"";position:fixed;border-radius:50%;filter:blur(90px);pointer-events:none;z-index:-1;opacity:.55;}
+body::before{width:340px;height:340px;left:-80px;top:-60px;background:radial-gradient(circle,#22d3ee,transparent 70%);animation:nvDrift1 12s ease-in-out infinite;}
+body::after{width:420px;height:420px;right:-120px;bottom:-100px;background:radial-gradient(circle,#a855f7,transparent 70%);animation:nvDrift2 15s ease-in-out infinite;}
+
+/* splash */
+#novaSplash{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#141a2e 0%,#05060c 75%);transition:opacity .5s ease,visibility .5s ease;}
+#novaSplash.hide{opacity:0;visibility:hidden;}
+#novaSplash .nv-logo{font-size:44px;font-weight:900;letter-spacing:2px;background:linear-gradient(90deg,#22d3ee,#a855f7,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 40px rgba(34,211,238,.45);animation:nvLogoPulse 2s ease-in-out infinite;}
+#novaSplash .nv-sub{margin-top:8px;color:#8b90a6;font-size:13px;letter-spacing:1px;}
+#novaSplash .nv-ring{margin-top:22px;width:46px;height:46px;border-radius:50%;border:3px solid rgba(34,211,238,.25);border-top-color:#22d3ee;animation:nvSpin 1s linear infinite;}
+@keyframes nvSpin{to{transform:rotate(360deg);}}
+@keyframes nvLogoPulse{0%,100%{filter:brightness(1);}50%{filter:brightness(1.25);}}
+
+/* 3D tilt for profile card */
+.nv-tilt{transform-style:preserve-3d;transition:transform .18s ease-out;will-change:transform;}
+</style>
+<script>
+/* === NOVA: wow design v2 === */
+(function(){
+  // splash
+  function makeSplash(){
+    if(document.getElementById("novaSplash")) return;
+    const d=document.createElement("div");
+    d.id="novaSplash";
+    d.innerHTML='<div class="nv-logo">NOVA</div><div class="nv-sub">messenger</div><div class="nv-ring"></div>';
+    document.body.appendChild(d);
+    setTimeout(()=>{ try{ d.classList.add("hide"); setTimeout(()=>d.remove(),600); }catch(e){} }, 900);
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", makeSplash); else makeSplash();
+
+  // 3D tilt on profile card
+  function bindTilt(){
+    document.querySelectorAll(".profile-card").forEach(el=>{
+      if(el.__tiltBound) return; el.__tiltBound=true;
+      el.classList.add("nv-tilt");
+      el.addEventListener("pointermove", (e)=>{
+        const r=el.getBoundingClientRect();
+        const x=(e.clientX-r.left)/r.width - .5;
+        const y=(e.clientY-r.top)/r.height - .5;
+        el.style.transform = "perspective(900px) rotateX("+(-y*8)+"deg) rotateY("+(x*10)+"deg) scale(1.01)";
+      });
+      el.addEventListener("pointerleave", ()=>{ el.style.transform=""; });
+    });
+  }
+  bindTilt();
+  setTimeout(bindTilt, 1000);
+  setTimeout(bindTilt, 3000);
+})();
+</script>
+
+<style>
+/* === NOVA: animation pack v4 === */
+@keyframes nvFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes nvGlowPulse{0%,100%{filter:brightness(1);box-shadow:0 0 20px rgba(255,184,107,.35)}50%{filter:brightness(1.15);box-shadow:0 0 40px rgba(255,184,107,.6)}}
+@keyframes nvGradShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes nvRing{0%{transform:scale(.9);opacity:.7}100%{transform:scale(1.6);opacity:0}}
+@keyframes nvShimmer{0%{background-position:-300px 0}100%{background-position:300px 0}}
+
+/* живой градиент на главных кнопках */
+.nova-btn,.chat-send:last-child,.btn:not(.ghost):not(.danger){
+  background-size:200% 200% !important;
+  animation:nvGradShift 4s ease infinite;
+}
+/* логотип и статус — дышат */
+.logo,.chat-head-name{animation:nvGlowPulse 3s ease-in-out infinite;}
+.online-dot,.dot{animation:nvGlowPulse 2s ease-in-out infinite;}
+/* карточки чатов — лёгкий float при hover */
+.chat-card:hover{animation:nvFloat 1.6s ease-in-out infinite;}
+/* вкладки bottom-nav — плавный переезд свечения */
+.bottom-nav button{transition:color .25s,transform .2s cubic-bezier(.34,1.56,.64,1);}
+.bottom-nav button:active{transform:scale(.9);}
+.bottom-nav button.active{transform:translateY(-2px);}
+/* сообщения — появление с пружиной */
+#chatBox > div{animation:nvMsgIn .35s cubic-bezier(.34,1.56,.64,1) both;}
+#chatBox > div:nth-child(2){animation-delay:.04s;}
+#chatBox > div:nth-child(3){animation-delay:.08s;}
+#chatBox > div:nth-child(4){animation-delay:.12s;}
+#chatBox > div:nth-child(5){animation-delay:.16s;}
+/* кнопки — пружина */
+.nova-btn:active,.btn:active,.chat-send:active,.chat-icon:active{transform:scale(.9) !important;}
+.nova-btn:hover,.btn:hover,.chat-send:hover,.chat-icon:hover{transform:translateY(-2px) scale(1.04);}
+/* пульсирующее кольцо у записи/звонка */
+.nv-pulse-ring{position:relative;}
+.nv-pulse-ring::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(255,184,107,.5);animation:nvRing 1.8s ease-out infinite;pointer-events:none;}
+/* скелетон-шиммер */
+.nv-skel{background:linear-gradient(90deg,rgba(255,255,255,.04) 25%,rgba(255,255,255,.12) 37%,rgba(255,255,255,.04) 63%);background-size:600px 100%;animation:nvShimmer 1.3s linear infinite;border-radius:12px;height:48px;margin:10px 0;}
+/* плавный скролл + скроллбар */
+html{scroll-behavior:smooth;}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:rgba(255,184,107,.35);border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
+/* фон — мерцание */
+body::before,body::after{animation:nvDrift1 12s ease-in-out infinite,nvGlowPulse 6s ease-in-out infinite;}
+</style>
+<script>
+/* === NOVA: animation pack v4 === */
+(function(){
+  // haptic на нажатия
+  document.addEventListener("pointerdown",(e)=>{
+    const t=e.target.closest(".nova-btn,.chat-send,.chat-icon,.bottom-nav button,.settings-item,.btn");
+    if(t && navigator.vibrate){ try{ navigator.vibrate(8); }catch(_){} }
+  },{passive:true});
+
+  // параллакс карточек чатов
+  document.addEventListener("pointermove",(e)=>{
+    document.querySelectorAll(".chat-card").forEach(c=>{
+      const r=c.getBoundingClientRect();
+      if(e.clientX<r.left-20||e.clientX>r.right+20||e.clientY<r.top-20||e.clientY>r.bottom+20) return;
+      const x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+      c.style.transform = "perspective(700px) rotateX("+(-y*4)+"deg) rotateY("+(x*6)+"deg)";
+    });
+  },{passive:true});
+  document.addEventListener("pointerleave",()=>{ document.querySelectorAll(".chat-card").forEach(c=>c.style.transform=""); },{passive:true});
+
+  // пульс-кольцо на кнопках записи/звонка при активном звонке
+  function markPulse(){
+    try{
+      document.querySelectorAll("#voiceBtn,#circleBtn").forEach(b=>{ if(!b.classList.contains("nv-pulse-ring")) b.classList.add("nv-pulse-ring"); });
+    }catch(e){}
+  }
+  markPulse(); setTimeout(markPulse,1500); setTimeout(markPulse,4000);
 })();
 </script>
 </body>
