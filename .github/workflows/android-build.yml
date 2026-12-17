@@ -10,20 +10,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: '24'
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '21'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v3
 
       - name: Install dependencies
         run: npm install
@@ -34,16 +28,16 @@ jobs:
       - name: Build APK
         run: cd android && ./gradlew clean && ./gradlew assembleDebug
 
-      - name: Remove old artifacts
+      - name: Delete old artifacts
         uses: actions/github-script@v7
         with:
           script: |
-            const artifacts = await github.rest.actions.listArtifactsForRepo({
+            const arts = await github.rest.actions.listArtifactsForRepo({
               owner: context.repo.owner,
               repo: context.repo.repo,
               per_page: 100
             });
-            for (const a of artifacts.data.artifacts) {
+            for (const a of arts.data.artifacts) {
               await github.rest.actions.deleteArtifact({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
@@ -54,6 +48,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: nova-apk-${{ github.run_number }}-${{ github.run_attempt }}
+          name: nova-apk-${{ github.run_id }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
           overwrite: true
