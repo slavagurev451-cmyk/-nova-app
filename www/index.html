@@ -391,7 +391,7 @@ function initSocket(){
   if(socket || !currentUser) return;
   function setNetStatus(on){ var el=document.getElementById('netStatus'); var t=document.getElementById('netStatusText'); if(el){ el.className='net-status '+(on?'on':'off'); } if(t){ t.textContent = on?'Готов к общению':'Нет связи'; } }
   try{ setNetStatus(false); var tx=document.getElementById('netStatusText'); if(tx) tx.textContent='Сервер просыпается…'; }catch(e){}
-  fetch(API_URL + '/api/health').catch(()=>{}).then(()=>{
+  Promise.resolve().then(()=>{
     if(socket) return;
     socket = io(API_URL, { auth: { token: token }, transports: ["polling","websocket"], reconnection: true, reconnectionDelay: 1500, reconnectionAttempts: Infinity });
 if(socket)socket.on('connect', ()=>{ console.log('socket connected'); try{ setNetStatus(true); }catch(e){}  });
@@ -639,6 +639,22 @@ function pickFile(){
 })();
 </script>
 
+<script>
+window.__novaBoot=1; window.__reqStart=1;
+async function __novaStart(){
+  const log=(m)=>{ try{ const d=document.createElement("div"); d.style.cssText="position:fixed;bottom:0;left:0;right:0;z-index:99999;background:#123;color:#0f0;font-size:11px;padding:4px;"; d.textContent=m; document.body.appendChild(d); }catch(e){} };
+  log("start");
+  try{ if(typeof tryRestore==="function"){ log("tryRestore"); await tryRestore(); } }catch(e){ log("tryRestore err: "+e.message); }
+  try{ if(typeof loadMe==="function" && !currentUser){ log("loadMe"); await loadMe(); } }catch(e){ log("loadMe err: "+e.message); }
+  try{ if(typeof initSocket==="function"){ log("initSocket"); initSocket(); } }catch(e){ log("initSocket err: "+e.message); }
+  try{ if(typeof render==="function"){ log("render"); render(); } }catch(e){ log("render err: "+e.message); }
+  
+  try{ if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia){ await navigator.mediaDevices.getUserMedia({audio:true}); log("perm audio ok"); } }catch(e){ log("perm audio err"); }
+  log("done");
+}
+__novaStart(); // direct
+document.addEventListener("deviceready", __novaStart);
+</script>
 </body>
 </html>
 
