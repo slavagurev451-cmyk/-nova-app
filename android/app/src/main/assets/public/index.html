@@ -99,6 +99,7 @@ h3{font-size:15px;margin-bottom:8px;font-weight:800}
 .voice-bar span{display:block;height:100%;background:#fff;width:0%}
 
 </style>
+<script src="livekit.js"></script>
 </head>
 <body>
 <div id="app"><div class="panel center">Загрузка...</div></div>
@@ -205,6 +206,7 @@ function renderHeader(){
     </div></div>`;
 }
 
+function setAppBadge(n){ try{ if(navigator.setAppBadge){ navigator.setAppBadge(n); } else if(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Badge){ Capacitor.Plugins.Badge.set({ count: n }); } }catch(e){} }
 function renderBottomNav(){
   const pages=[{id:'chats',icon:'💬',label:'Чаты'},{id:'search',icon:'🔍',label:'Поиск'},{id:'profile',icon:'👤',label:'Профиль'}];
   return `<div class="bottom-nav">${pages.map(p=>`<button class="${currentPage===p.id?'active':''}" onclick="goTo('${p.id}')"><span>${p.icon}</span><span>${p.label}</span></button>`).join('')}</div>`;
@@ -266,7 +268,7 @@ function openChat(id, nick){
   currentPage = 'chat';
   api('/api/messages/' + id + '/read', 'POST').catch(()=>{});
   render();
-  loadMessages();
+  
 }
 
 async function loadMessages(){
@@ -281,7 +283,7 @@ async function loadMessages(){
         <div style="display:flex;justify-content:${m.from_id===currentUser.id?'flex-end':'flex-start'};margin-bottom:8px">
           <div style="max-width:70%;padding:10px 14px;border-radius:14px;background:${m.from_id===currentUser.id?'var(--crystal)':'var(--bg2)'};color:${m.from_id===currentUser.id?'#001018':'var(--text)'}">
             ${m.audio ? `<audio controls src="${m.audio}" style="max-width:200px"></audio>` : (m.media ? `<img src="${m.media}" style="max-width:220px;border-radius:10px;display:block">` : `<div style="font-size:13px">${esc(m.text)}</div>`)}
-            <div style="font-size:10px;opacity:.6;margin-top:4px">${fdate(m.created_at)}</div>
+            <div style="font-size:10px;opacity:.6;margin-top:4px">${fdate(m.created_at)}${m.from_id===currentUser.id ? (m.read ? " ✓✓" : " ✓") : ""}</div>
           </div>
         </div>
       `;}).join('') : '<p class="muted center">Начни диалог</p>';
@@ -290,14 +292,31 @@ async function loadMessages(){
   }catch(e){ toast(e.message,'error'); }
 }
 
+let sendingMsg = false;
 async function sendMsg(){
-  const text = $('#msgInput')?.value.trim();
+  if(sendingMsg) return;
+  const inp = $("#msgInput");
+  const text = inp?.value.trim();
   if(!text || !currentChat) return;
+  sendingMsg = true;
+  inp.value = "";
+  // Оптимистично добавляем в DOM
+  const box = $("#chatBox");
+  if(box){
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;justify-content:flex-end;margin-bottom:8px;";
+    row.innerHTML = `<div style="max-width:70%;padding:10px 14px;border-radius:14px;background:var(--crystal);color:#001018;font-size:13px;">${esc(text)}</div>`;
+    box.appendChild(row);
+    box.scrollTop = box.scrollHeight;
+  }
   try{
-    await api('/api/messages','POST',{to:currentChat.id, text});
-    $('#msgInput').value = '';
+    await api("/api/messages","POST",{to:currentChat.id, text});
     loadMessages();
-  }catch(e){ toast(e.message,'error'); }
+  }catch(e){
+    toast("Ошибка отправки: " + e.message, "error");
+  } finally {
+    sendingMsg = false;
+  }
 }
 
 function renderChat(){
@@ -310,15 +329,15 @@ function renderChat(){
       <div class="chat-avatar sm">${esc(initial)}</div>
       <div class="chat-head-info">
         <div class="chat-head-name">${esc(nick)}</div>
-        <div class="chat-head-status" id="chatStatus">был(а) недавно</div>
+        <div id="typingInd" style="display:none;font-size:11px;color:var(--crystal);">печатает…</div><div class="chat-head-status" id="chatStatus">был(а) недавно</div>
       </div>
-      <button class="chat-icon" onclick="startCall()">📞</button><button class="chat-icon" onclick="startVideoCall()">📹</button>
-      <button class="chat-icon">⋮</button>
+      <button class="chat-icon" onclick="startCall()">📞</button><button class="chat-icon" onclick="startCall(true)">📹</button>
+      <button class="chat-icon" onclick="openChatMenu()">⋮</button>
     </div>
     <div class="chat-messages" id="chatBox"><p class="muted center">Загрузка...</p></div>
     <div class="chat-input-bar">
-      <input id="msgInput" placeholder="Сообщение..." autocomplete="off">
-      <button class="chat-send" onclick="pickPhoto()">📎</button><button class="chat-send" onclick="startVoice()" id="voiceBtn">🎤</button><button class="chat-send" onclick="sendMsg()">➤</button>
+      <input id="msgInput" placeholder="Сообщение..." autocomplete="off" onkeydown="if(event.key===String.fromCharCode(69)+String.fromCharCode(110)+String.fromCharCode(116)+String.fromCharCode(101)+String.fromCharCode(114)){sendMsg()}"  oninput="if(socket)socket.emit('typing',{to:currentChat&&currentChat.id})" >
+      <button class="chat-send" onclick="pickFile()">📎</button><button class="chat-send" onclick="startVoice()" id="voiceBtn">🎤</button><button class="chat-send" onclick="sendMsg()">➤</button>
     </div>
   </div>`;
 }
@@ -371,14 +390,15 @@ function initSocket(){
   try{ setNetStatus(false); var tx=document.getElementById('netStatusText'); if(tx) tx.textContent='Сервер просыпается…'; }catch(e){}
   fetch(API_URL + '/api/health').catch(()=>{}).then(()=>{
     if(socket) return;
-    socket = io(API_URL, { transports:['polling','websocket'], reconnection:true, reconnectionDelay:1500, reconnectionAttempts:Infinity });
-    socket.on('connect', ()=>{ console.log('socket connected'); try{ setNetStatus(true); }catch(e){} socket.emit('auth', { userId: currentUser.id }); });
-    socket.on('reconnect', ()=>{ try{ socket.emit('auth', { userId: currentUser.id }); }catch(e){} });
+    socket = io(API_URL, { auth: { token: token }, transports: ["polling","websocket"], reconnection: true, reconnectionDelay: 1500, reconnectionAttempts: Infinity });
+    socket.on('connect', ()=>{ console.log('socket connected'); try{ setNetStatus(true); }catch(e){}  });
+    socket.on('reconnect', ()=>{ try{  }catch(e){} });
     socket.on('disconnect', ()=>{ try{ setNetStatus(false); }catch(e){} console.log('socket disconnected'); });
-    socket.on('message', (msg)=>{
+    socket.on('message', (msg)=>{ if(currentPage==="chats" && typeof loadChats==="function") loadChats();
       if(currentPage === 'chat' && currentChat && (msg.from_id===currentChat.id || msg.to_id===currentChat.id)){ loadMessages(); }
       else { try{ toast('💬 Новое сообщение','crystal'); }catch(e){} }
     });
+  socket.on("typing", (d)=>{ if(currentChat && d.from===currentChat.id){ const el=document.getElementById("typingInd"); if(el){ el.style.display="block"; clearTimeout(window.__typT); window.__typT=setTimeout(()=>el.style.display="none", 2500); } } });
     socket.on('call-offer', async (d)=>{ try{ toast('Входящий звонок от '+d.from,'crystal'); }catch(e){} if(callActive && callTarget !== d.from) return; callTarget = d.from; callActive = true; callUI(`<h2>📞 Входящий звонок</h2><p id="callStatus">От ${d.from}</p><button class="btn crystal" onclick="acceptCall('${d.from}', ${JSON.stringify(d.offer).replace(/"/g,'&quot;')})">Принять</button> <button class="btn ghost" onclick="rejectCall('${d.from}')">Отклонить</button>`); startRing(); });
     socket.on('call-answer', async (d)=>{ stopRing(); if(!pc) return; await pc.setRemoteDescription(new RTCSessionDescription(d.answer)); callStarted(); });
     socket.on('call-ice', async (d)=>{ if(pc) try{ await pc.addIceCandidate(new RTCIceCandidate(d.candidate)); }catch(e){} });
@@ -394,7 +414,7 @@ function beep(){ try{ const ac=new (window.AudioContext||window.webkitAudioConte
 function startRing(){ stopRing(); beep(); ringTimer=setInterval(beep, 2000); }
 function stopRing(){ if(ringTimer){ clearInterval(ringTimer); ringTimer=null; } }
 
-function startVideoCall(){ return startCall(); }
+function startCall(true){ return startCall(); }
 async function startCall(){
   if(callActive) return;
   const to = currentChat.id;
@@ -480,125 +500,7 @@ function hangup(){
 <script>
 document.addEventListener('deviceready', async () => {
   try {
-    if (!window.Capacitor || !Capacitor.Plugins.PushNotifications) return;
-    const PN = Capacitor.Plugins.PushNotifications;
-    let perm = await PN.checkPermissions();
-    if (perm.receive !== 'granted') perm = await PN.requestPermissions();
-    if (perm.receive !== 'granted') return;
-    await PN.register();
-    PN.addListener('registration', async (t) => {
-      try {
-        const token = localStorage.getItem('token');
-        if (token && t.value) {
-          await fetch(API + '/api/push-token', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-            body: JSON.stringify({ token: t.value })
-          });
-        }
-      } catch(e) {}
-    });
-    PN.addListener('pushNotificationReceived', (n) => {
-      console.log('push received', n);
-    });
-  } catch(e) { console.log('push init err', e); }
-}, false);
-</script>
-
-<script>
-(function(){
-  function tryRestore(){
-    var t=localStorage.getItem('nova_token');
-    if(!t) return;
-    if(typeof token!=='undefined' && !token) token=t;
-    if(typeof currentUser!=='undefined' && !currentUser){
-      if(typeof loadMe==='function'){
-        loadMe().then(function(){
-          if(typeof currentUser!=='undefined' && currentUser && typeof render==='function') render();
-          if(typeof initSocket==='function') initSocket();
-        }).catch(function(){});
-      }
-    }
-  }
-  document.addEventListener('DOMContentLoaded', tryRestore);
-  document.addEventListener('visibilitychange', function(){
-    if(document.visibilityState==='visible') tryRestore();
-  });
-  window.addEventListener('focus', tryRestore);
-})();
-</script>
-
-<script>
-// ==== САМОВОССТАНОВЛЕНИЕ ====
-window.addEventListener('error', function(e){
-  console.log('global error', e.message);
-  try{ if(typeof toast==='function') toast('Сбой, переподключаемся…','error'); }catch(_){}
-  try{ if(typeof socket!=='undefined' && socket && !socket.connected) socket.connect(); }catch(_){}
-});
-window.addEventListener('unhandledrejection', function(e){
-  console.log('unhandled rejection', e.reason && e.reason.message);
-});
-// авто-ретрай fetch-обёртки (если api падает — повтор)
-(function(){
-  if(typeof api==='function' && !api.__wrapped){
-    var orig = api;
-    window.api = function(url, method, body){
-      method = method || 'GET';
-      return (function attempt(n){
-        return orig(url, method, body).catch(function(err){
-          if(n > 0){ return new Promise(function(r){ setTimeout(r, 1200); }).then(function(){ return attempt(n-1); }); }
-          throw err;
-        });
-      })(2);
-    };
-    window.api.__wrapped = true;
-  }
-})();
-// проверка сокета каждые 10 сек
-setInterval(function(){
-  try{
-    if(typeof socket!=='undefined' && socket && typeof currentUser!=='undefined' && currentUser && !socket.connected){
-      socket.connect();
-      setTimeout(function(){ try{ socket.emit('auth', { userId: currentUser.id }); }catch(_){} }, 500);
-    }
-  }catch(_){}
-}, 10000);
-// сброс зависшего звонка через 60 сек без ответа
-setInterval(function(){
-  try{
-    if(typeof callActive!=='undefined' && callActive){
-      var el = document.getElementById('callOverlay');
-      if(el && el.style.display !== 'none' && typeof pc!=='undefined' && (!pc || pc.connectionState==='failed' || pc.connectionState==='disconnected')){
-        if(typeof endCall==='function') endCall();
-      }
-    }
-  }catch(_){}
-}, 60000);
-</script>
-
-<script>
-function fmtLastSeen(ts){
-  if(!ts) return 'был(а) давно';
-  var diff = Date.now() - ts;
-  if(diff < 60000) return 'в сети';
-  var m = Math.floor(diff/60000);
-  if(m < 60) return 'был(а) ' + m + ' мин назад';
-  var h = Math.floor(m/60);
-  if(h < 24) return 'был(а) ' + h + ' ч назад';
-  var d = Math.floor(h/24);
-  return 'был(а) ' + d + ' дн назад';
-}
-async function refreshChatStatus(){
-  try{
-    if(typeof currentChat==='undefined' || !currentChat) return;
-    var rows = await api('/api/users/search?q=' + encodeURIComponent(currentChat.nick));
-    if(Array.isArray(rows)){
-      var u = rows.find(function(x){ return x.id === currentChat.id; });
-      var el = document.getElementById('chatStatus');
-      if(el && u) el.textContent = fmtLastSeen(u.last_seen);
-    }
-  }catch(e){}
-}
+    
 setInterval(function(){ if(typeof currentPage!=='undefined' && currentPage==='chat') refreshChatStatus(); }, 30000);
 setTimeout(refreshChatStatus, 1500);
 </script>
@@ -665,6 +567,80 @@ function pickPhoto(){
   inp.click();
 }
 </script>
+
+<script>
+let lkRoom = null, lkAudioEl = null, lkVideoEl = null;
+
+async function startCall(video=false){
+  if(!currentChat) return;
+  const roomName = "chat_" + Math.min(currentUser.id, currentChat.id) + "_" + Math.max(currentUser.id, currentChat.id);
+  try {
+    const r = await api("/api/livekit/token", "POST", { room: roomName });
+    if(!r || !r.token || !r.url) return toast("LiveKit не настроен", "error");
+    if(lkRoom) await lkRoom.disconnect();
+    const { Room, RoomEvent } = LivekitClient;
+    lkRoom = new Room();
+    lkRoom.on(RoomEvent.TrackSubscribed, (track) => {
+      const el = track.attach();
+      el.autoplay = true;
+      if(track.kind === "video"){ el.style.width="100%"; el.style.borderRadius="12px"; lkVideoEl = el; }
+      else { el.style.display="none"; lkAudioEl = el; }
+      document.body.appendChild(el);
+    });
+    await lkRoom.connect(r.url, r.token);
+    await lkRoom.localParticipant.enableCameraAndMicrophone();
+    callUI(`<h2>📞 Звонок</h2><p id="callStatus">Подключено</p><button class="btn ghost" onclick="endCall()">Завершить</button>`);
+    callActive = true;
+  } catch(e){ toast("Ошибка звонка: " + e.message, "error"); }
+}
+
+async function endCall(){
+  try { if(lkRoom) await lkRoom.disconnect(); } catch(e){}
+  if(lkAudioEl) { lkAudioEl.remove(); lkAudioEl=null; }
+  if(lkVideoEl) { lkVideoEl.remove(); lkVideoEl=null; }
+  lkRoom = null; callActive = false;
+  hideCallUI();
+}
+
+function pickFile(){
+  const inp = document.createElement("input");
+  inp.type = "file";
+  inp.accept = "*/*";
+  inp.onchange = async () => {
+    const f = inp.files[0]; if(!f) return;
+    if(f.size > 5*1024*1024) return toast("Файл больше 8МБ", "error");
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        await api("/api/messages", "POST", { to: currentChat.id, media: reader.result, media_type: f.type || "file" });
+        loadMessages();
+      } catch(e){ toast("Ошибка отправки файла", "error"); }
+    };
+    reader.readAsDataURL(f);
+  };
+  inp.click();
+}
+</script>
+
+
+<script>
+(async function requestPerms(){
+  try {
+    if(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.PushNotifications){ if(!token) return;
+      const perm = await Capacitor.Plugins.PushNotifications.requestPermissions();
+      if(perm.receive === "granted"){
+        await Capacitor.Plugins.PushNotifications.register();
+      }
+      Capacitor.Plugins.PushNotifications.addListener("registration", async (t) => {
+        try {
+          await api("/api/push-token", "POST", { token: t.value });
+        } catch(e){}
+      });
+    }
+  } catch(e){}
+})();
+</script>
+
 </body>
 </html>
 
