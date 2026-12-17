@@ -5,5 +5,5 @@
     "@capacitor/core": "^9.2.0",
     "@capacitor/push-notifications": "^9.0.2"
   },
-  "version": "4.0.0"
+  "version": "5.0.0"
 }
