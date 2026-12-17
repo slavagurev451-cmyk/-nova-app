@@ -101,6 +101,173 @@ h3{font-size:15px;margin-bottom:8px;font-weight:800}
 .voice-bar{width:120px;height:4px;background:rgba(0,0,0,.25);border-radius:2px;overflow:hidden}
 .voice-bar span{display:block;height:100%;background:#fff;width:0%}
 
+@keyframes pulse{0%{transform:scale(1);opacity:.6}50%{transform:scale(1.15);opacity:1}100%{transform:scale(1);opacity:.6}}
+
+.chat-list{padding:6px 10px 100px}
+.chat-card{display:flex;align-items:center;gap:12px;padding:12px 10px;border-radius:16px;transition:.15s;cursor:pointer;background:rgba(255,255,255,.02)}
+.chat-card:hover{background:rgba(34,211,238,.06)}
+.chat-avatar{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:#001018;background:linear-gradient(135deg,#22d3ee,#3b82f6);box-shadow:0 0 18px rgba(34,211,238,.45);flex-shrink:0}
+.chat-name{font-weight:700;font-size:16px;color:#e5e7eb}
+.chat-last{font-size:13px;color:#9ca3af;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-time{font-size:11px;color:#6b7280}
+.chat-badge{min-width:22px;height:22px;border-radius:11px;background:#22d3ee;color:#001018;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 6px;box-shadow:0 0 12px rgba(34,211,238,.6)}
+.chat-card.unread .chat-name{font-weight:800;color:#fff}
+__chatDesign
+
+.chat-screen{display:flex;flex-direction:column;height:100vh;background:radial-gradient(circle at 50% 0%,#141c33 0%,#0b1020 70%)}
+.chat-top{display:flex;align-items:center;gap:10px;padding:12px 14px;background:rgba(15,20,35,.85);backdrop-filter:blur(12px);border-bottom:1px solid rgba(34,211,238,.12);position:sticky;top:0;z-index:10}
+.chat-back,.chat-icon{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(34,211,238,.15);color:#e5e7eb;font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.chat-head-name{font-weight:800;font-size:17px;color:#fff}
+.chat-head-status{font-size:12px;color:#22d3ee}
+.chat-messages{flex:1;overflow-y:auto;padding:14px 10px 90px;display:flex;flex-direction:column;gap:8px}
+.msg-row{display:flex}
+.msg-row.mine{justify-content:flex-end}
+.msg-row.theirs{justify-content:flex-start}
+.msg-bubble{max-width:78%;padding:10px 14px 6px;border-radius:16px;font-size:14.5px;line-height:1.35;position:relative;word-break:break-word}
+.msg-bubble.mine{background:linear-gradient(135deg,#22d3ee,#3b82f6);color:#001018;border-bottom-right-radius:5px;box-shadow:0 6px 18px rgba(34,211,238,.35)}
+.msg-bubble.theirs{background:rgba(255,255,255,.06);color:#e5e7eb;border:1px solid rgba(34,211,238,.12);border-bottom-left-radius:5px}
+.msg-time{font-size:10.5px;opacity:.7;text-align:right;margin-top:4px}
+.chat-input-bar{position:fixed;left:10px;right:10px;bottom:12px;display:flex;gap:8px;align-items:center;background:rgba(17,26,46,.92);border:1px solid rgba(34,211,238,.15);border-radius:24px;padding:6px 6px 6px 16px;backdrop-filter:blur(12px);z-index:50}
+.chat-input-bar input{flex:1;background:transparent;border:none;outline:none;color:#e5e7eb;font-size:15px}
+.chat-send{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#22d3ee,#3b82f6);border:none;color:#001018;font-size:18px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 18px rgba(34,211,238,.5);cursor:pointer}
+__msgDesign
+
+.auth-box{max-width:420px;margin:40px auto;text-align:center;padding:32px 24px;border-radius:28px;background:linear-gradient(180deg,rgba(20,28,50,.9),rgba(11,16,32,.95));border:1px solid rgba(34,211,238,.2);box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(34,211,238,.12);backdrop-filter:blur(14px);animation:fadeIn .5s}
+.auth-box input{width:100%;padding:15px;margin-bottom:12px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(34,211,238,.15);color:#e5e7eb;font-size:14px}
+.auth-box input:focus{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.15);outline:none}
+.btn.crystal{background:linear-gradient(135deg,#22d3ee,#3b82f6);color:#001018;font-weight:800;border:none;border-radius:16px;box-shadow:0 0 22px rgba(34,211,238,.5)}
+.profile-card{max-width:480px;margin:0 auto;padding:24px;border-radius:24px;background:linear-gradient(180deg,rgba(20,28,50,.9),rgba(11,16,32,.95));border:1px solid rgba(34,211,238,.18);box-shadow:0 16px 50px rgba(0,0,0,.5)}
+.profile-avatar{width:96px;height:96px;border-radius:50%;background:linear-gradient(135deg,#22d3ee,#3b82f6);display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:900;color:#001018;margin:0 auto 14px;box-shadow:0 0 36px rgba(34,211,238,.5)}
+.profile-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px}
+.profile-row:last-child{border-bottom:none}
+__authDesign
+
+.bottom-nav{position:fixed;left:14px;right:14px;bottom:14px;height:68px;border-radius:24px;background:rgba(17,26,46,.92);backdrop-filter:blur(16px);border:1px solid rgba(34,211,238,.18);display:flex;align-items:center;justify-content:space-around;box-shadow:0 12px 36px rgba(0,0,0,.55),0 0 24px rgba(34,211,238,.08);z-index:40}
+.bottom-nav button{background:none;border:none;color:#6b7280;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;padding:6px 12px;cursor:pointer;border-radius:14px;transition:.15s}
+.bottom-nav button.active{color:#22d3ee;background:rgba(34,211,238,.12);box-shadow:0 0 18px rgba(34,211,238,.25)}
+.bottom-nav button span:first-child{font-size:22px}
+.toast{position:fixed;top:20px;right:16px;z-index:9999;padding:12px 16px;border-radius:14px;background:linear-gradient(135deg,rgba(17,26,46,.96),rgba(11,16,32,.96));border:1px solid rgba(34,211,238,.35);color:#22d3ee;font-size:13px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 20px rgba(34,211,238,.2);backdrop-filter:blur(10px);animation:slideIn .3s cubic-bezier(.34,1.56,.64,1)}
+@keyframes slideIn{from{transform:translateX(400px);opacity:0}to{transform:translateX(0);opacity:1}}
+__navDesign
+
+.search-card{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid rgba(34,211,238,.12);margin-bottom:8px;transition:.15s}
+.search-card:hover{background:rgba(34,211,238,.08)}
+.search-avatar{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#22d3ee,#3b82f6);display:flex;align-items:center;justify-content:center;font-weight:800;color:#001018;font-size:18px}
+.search-name{font-weight:700;font-size:15px;color:#e5e7eb}
+.search-btn{margin-left:auto;padding:8px 14px;border-radius:12px;border:none;background:linear-gradient(135deg,#22d3ee,#3b82f6);color:#001018;font-weight:700;font-size:12px;box-shadow:0 0 14px rgba(34,211,238,.4);cursor:pointer}
+__searchDesign
+
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;animation:fadeIn .25s}
+.modal-box{width:100%;max-width:360px;border-radius:24px;background:linear-gradient(180deg,rgba(20,28,50,.98),rgba(11,16,32,.98));border:1px solid rgba(34,211,238,.25);box-shadow:0 24px 60px rgba(0,0,0,.7),0 0 40px rgba(34,211,238,.15);padding:22px;animation:fadeIn .3s}
+.modal-title{font-size:18px;font-weight:800;color:#fff;margin-bottom:14px;text-align:center}
+.modal-item{width:100%;padding:14px;border-radius:14px;border:none;background:rgba(255,255,255,.05);color:#e5e7eb;font-size:14px;font-weight:600;margin-bottom:8px;cursor:pointer;transition:.15s}
+.modal-item:hover{background:rgba(34,211,238,.12);color:#22d3ee}
+.modal-item.danger:hover{background:rgba(239,68,68,.15);color:#ef4444}
+__menuDesign
+
+.rec-bar{display:flex;align-items:center;gap:12px;padding:10px 14px;background:rgba(17,26,46,.95);backdrop-filter:blur(14px);border:1px solid rgba(34,211,238,.25);border-radius:22px;color:#e5e7eb;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.rec-dot{width:12px;height:12px;border-radius:50%;background:#ef4444;box-shadow:0 0 12px #ef4444;animation:recpulse 1s infinite}
+@keyframes recpulse{0%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(1.2)}100%{opacity:1;transform:scale(1)}}
+.rec-time{font-variant-numeric:tabular-nums;font-weight:800;color:#22d3ee}
+.rec-btn{padding:8px 14px;border-radius:12px;border:none;font-weight:700;font-size:12px;cursor:pointer}
+.rec-btn.cancel{background:rgba(239,68,68,.2);color:#ef4444}
+.rec-btn.send{background:linear-gradient(135deg,#22d3ee,#3b82f6);color:#001018;box-shadow:0 0 14px rgba(34,211,238,.4)}
+__voiceDesign
+
+[data-theme="light"] body{background:radial-gradient(circle at 50% 0%,#e0f2fe 0%,#f8fafc 70%);color:#0f172a}
+[data-theme="light"] .chat-top{background:rgba(255,255,255,.85);border-bottom-color:rgba(8,145,178,.15)}
+[data-theme="light"] .chat-head-name{color:#0f172a}
+[data-theme="light"] .chat-back,[data-theme="light"] .chat-icon{background:rgba(8,145,178,.08);border-color:rgba(8,145,178,.2);color:#0f172a}
+[data-theme="light"] .msg-bubble.theirs{background:#fff;color:#0f172a;border-color:rgba(8,145,178,.12);box-shadow:0 4px 12px rgba(0,0,0,.06)}
+[data-theme="light"] .chat-input-bar{background:rgba(255,255,255,.92);border-color:rgba(8,145,178,.18)}
+[data-theme="light"] .chat-input-bar input{color:#0f172a}
+[data-theme="light"] .bottom-nav{background:rgba(255,255,255,.92);border-color:rgba(8,145,178,.18)}
+[data-theme="light"] .chat-card:hover{background:rgba(8,145,178,.06)}
+[data-theme="light"] .chat-name{color:#0f172a}
+[data-theme="light"] .auth-box,[data-theme="light"] .profile-card,[data-theme="light"] .modal-box{background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(240,249,255,.98));border-color:rgba(8,145,178,.2)}
+[data-theme="light"] .auth-box input{background:rgba(8,145,178,.04);border-color:rgba(8,145,178,.18);color:#0f172a}
+[data-theme="light"] .modal-item{background:rgba(8,145,178,.06);color:#0f172a}
+__lightTheme
+
+.msg-row{animation:msgIn .25s cubic-bezier(.34,1.56,.64,1)}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.chat-card{animation:cardIn .3s ease both}
+@keyframes cardIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+__msgAnim
+
+.chat-last.missed{color:#ef4444;font-weight:700}
+.chat-badge.missed{background:#ef4444;color:#fff;box-shadow:0 0 12px rgba(239,68,68,.6)}
+__missedUi
+
+.settings-card{max-width:480px;margin:0 auto;padding:20px;border-radius:24px;background:linear-gradient(180deg,rgba(20,28,50,.95),rgba(11,16,32,.98));border:1px solid rgba(34,211,238,.2);box-shadow:0 16px 50px rgba(0,0,0,.5)}
+.settings-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px;color:#e5e7eb}
+.settings-row:last-child{border-bottom:none}
+.toggle{width:48px;height:26px;border-radius:13px;background:rgba(255,255,255,.12);position:relative;cursor:pointer;transition:.2s}
+.toggle.on{background:#22d3ee;box-shadow:0 0 14px rgba(34,211,238,.5)}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.toggle.on::after{left:25px}
+__settingsDesign
+
+button{transition:transform .12s ease, box-shadow .2s ease, background .2s ease}
+button:active{transform:scale(.94)}
+.btn.crystal:hover{box-shadow:0 0 30px rgba(34,211,238,.7)}
+.chat-send:hover{box-shadow:0 0 26px rgba(34,211,238,.8)}
+.chat-icon:hover{background:rgba(34,211,238,.15)}
+__btnAnim
+
+.missed-call{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:14px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);color:#ef4444;font-size:13px;font-weight:700;margin:6px auto;max-width:fit-content}
+__missedCallMsg
+
+.skeleton{background:linear-gradient(90deg,rgba(255,255,255,.05) 25%,rgba(255,255,255,.12) 50%,rgba(255,255,255,.05) 75%);background-size:200% 100%;animation:skel 1.2s infinite;border-radius:12px}
+@keyframes skel{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.skeleton-card{height:72px;margin:8px 10px}
+__skeleton
+
+.avatar-upload{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:16px}
+.avatar-upload input{display:none}
+.avatar-preview{width:96px;height:96px;border-radius:50%;object-fit:cover;border:2px solid #22d3ee;box-shadow:0 0 24px rgba(34,211,238,.5)}
+.avatar-btn{padding:8px 16px;border-radius:12px;border:none;background:rgba(34,211,238,.15);color:#22d3ee;font-weight:700;font-size:12px;cursor:pointer}
+__avatarUpload
+
+.group-card{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid rgba(34,211,238,.12);margin-bottom:8px}
+.group-avatar{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#a855f7,#22d3ee);display:flex;align-items:center;justify-content:center;font-weight:800;color:#001018;font-size:18px;box-shadow:0 0 18px rgba(168,85,247,.5)}
+.group-name{font-weight:700;font-size:15px;color:#e5e7eb}
+.group-count{font-size:12px;color:#9ca3af}
+__groupChats
+
+.settings-screen{max-width:560px;margin:0 auto;padding:16px 12px 100px}
+.settings-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.settings-avatar{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#22d3ee,#3b82f6);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;color:#001018;box-shadow:0 0 28px rgba(34,211,238,.45)}
+.settings-name{font-size:20px;font-weight:800;color:#fff}
+.settings-sub{font-size:13px;color:#9ca3af}
+.settings-group{background:rgba(255,255,255,.03);border:1px solid rgba(34,211,238,.12);border-radius:20px;padding:6px 10px;margin-bottom:14px}
+.settings-item{display:flex;align-items:center;gap:12px;padding:12px 8px;border-bottom:1px solid rgba(255,255,255,.05);cursor:pointer}
+.settings-item:last-child{border-bottom:none}
+.settings-item:hover{background:rgba(34,211,238,.06);border-radius:14px}
+.settings-ico{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;background:rgba(34,211,238,.12)}
+.settings-title{font-size:15px;font-weight:700;color:#e5e7eb}
+.settings-desc{font-size:12px;color:#6b7280}
+__settingsScreen
+
+@keyframes floatBg{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes gemPulse{0%{filter:drop-shadow(0 0 18px #22d3ee);transform:scale(1)}50%{filter:drop-shadow(0 0 38px #22d3ee);transform:scale(1.05)}100%{filter:drop-shadow(0 0 18px #22d3ee);transform:scale(1)}}
+.login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(-45deg,#0b1020,#121a33,#0b1020,#141c33);background-size:400% 400%;animation:floatBg 14s ease infinite}
+.login-card{width:100%;max-width:420px;padding:34px 26px;border-radius:30px;background:rgba(17,26,46,.72);backdrop-filter:blur(22px);border:1px solid rgba(34,211,238,.22);box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 60px rgba(34,211,238,.12);animation:cardIn .5s cubic-bezier(.34,1.56,.64,1)}
+.login-gem{font-size:72px;text-align:center;animation:gemPulse 2.6s infinite}
+.login-title{text-align:center;font-size:32px;font-weight:900;letter-spacing:3px;color:#22d3ee;text-shadow:0 0 24px rgba(34,211,238,.6);margin-top:6px}
+.login-sub{text-align:center;color:#9ca3af;font-size:13px;margin-bottom:22px}
+.login-input{width:100%;padding:16px;margin-bottom:12px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(34,211,238,.16);color:#e5e7eb;font-size:15px;outline:none;transition:.2s}
+.login-input:focus{border-color:#22d3ee;box-shadow:0 0 0 4px rgba(34,211,238,.15)}
+.login-btn{width:100%;padding:16px;border-radius:16px;border:none;font-size:15px;font-weight:800;cursor:pointer;transition:.2s}
+.login-btn.primary{background:linear-gradient(135deg,#22d3ee,#3b82f6);color:#001018;box-shadow:0 10px 30px rgba(34,211,238,.5)}
+.login-btn.primary:active{transform:scale(.97)}
+.login-btn.ghost{background:rgba(255,255,255,.05);color:#e5e7eb;border:1px solid rgba(34,211,238,.2);margin-top:10px}
+.login-ver{text-align:center;font-size:11px;color:#6b7280;margin-top:14px}
+__loginSexy
+
+.login-screen{background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.75)),url("login-bg.jpg") center/cover no-repeat !important}
+.login-card{background:rgba(11,16,32,.55) !important;backdrop-filter:blur(18px)}
+__xmasBg
 </style>
 <script src="livekit.js"></script>
 </head>
@@ -112,7 +279,7 @@ h3{font-size:15px;margin-bottom:8px;font-weight:800}
 <script>
 "use strict";
 const API_URL = 'https://nova-server-549u.onrender.com';
-const VERSION = '3.1';
+const VERSION = '4.0';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"'`\\]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;','\\':'&#92;'}[m]));
 const fdate = ts => new Date(ts).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
@@ -153,17 +320,16 @@ function applyTheme(){ document.documentElement.setAttribute('data-theme', theme
 function toggleTheme(){ theme = theme==='dark'?'light':'dark'; applyTheme(); render(); }
 
 function renderLogin(){
-  return `<div class="auth-box panel">
-    <div style="font-size:56px;filter:drop-shadow(0 0 20px #22d3ee)">💎</div>
-    <h2 class="crystal-text mb">NOVA</h2>
-    <p class="muted mb">Мессенджер нового поколения</p>
-    <input id="loginEmail" placeholder="Email">
-    <input id="loginPass" type="password" placeholder="Пароль">
-    <button class="btn crystal block" onclick="login()">ВОЙТИ</button>
-    <button class="btn block mt-" onclick="openRegister()">РЕГИСТРАЦИЯ</button>
-    <div class="neon-line"></div>
-    <p class="muted" style="font-size:11px">Nova · v${VERSION}</p>
-  </div>`;
+  return `<div class="login-screen"><div class="login-card">
+    <div class="login-gem">💎</div>
+    <div class="login-title">NOVA</div>
+    <div class="login-sub">Мессенджер нового поколения</div>
+    <input class="login-input" id="loginEmail" placeholder="Email" autocomplete="off">
+    <input class="login-input" id="loginPass" type="password" placeholder="Пароль">
+    <button class="login-btn primary" onclick="login()">ВОЙТИ</button>
+    <button class="login-btn ghost" onclick="openRegister()">РЕГИСТРАЦИЯ</button>
+    <div class="login-ver">Nova · v${VERSION}</div>
+  </div></div>`;
 }
 
 function openRegister(){
@@ -370,6 +536,7 @@ async function render(){
   if(currentPage === 'chats') html = await renderChats();
   else if(currentPage === 'search') html = renderSearch();
   else if(currentPage === 'profile') html = renderProfile();
+  else if(currentPage === 'settings') html = renderSettings();
   else if(currentPage === 'chat') html = renderChat();
   else html = await renderChats();
   app.innerHTML = html;
@@ -404,25 +571,44 @@ function initSocket(){
 }
 
 
-function callUI(html){ let d=document.getElementById('callOverlay'); if(!d){ d=document.createElement('div'); d.id='callOverlay'; d.style.cssText='position:fixed;inset:0;background:#0a0f1e;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;padding:20px;text-align:center'; document.body.appendChild(d);} d.innerHTML=html; d.style.display='flex'; }
-function hideCallUI(){ const d=document.getElementById('callOverlay'); if(d) d.style.display='none'; }
-function beep(){ try{ const ac=new (window.AudioContext||window.webkitAudioContext)(); const o=ac.createOscillator(); const g=ac.createGain(); o.frequency.value=440; o.connect(g); g.connect(ac.destination); g.gain.value=0.1; o.start(); setTimeout(()=>{o.stop(); ac.close();}, 300); }catch(e){} }
-function startRing(){ stopRing(); beep(); ringTimer=setInterval(beep, 2000); }
-function stopRing(){ if(ringTimer){ clearInterval(ringTimer); ringTimer=null; } }
-
-
-function createPC(){
-  pc = new RTCPeerConnection(RTC_CFG);
-  localStream.getTracks().forEach(t=>pc.addTrack(t, localStream));
-  pc.onicecandidate = e => { if(e.candidate) socket.emit('call-ice', { to: callTarget, from: currentUser.id, candidate: e.candidate }); };
-  pc.ontrack = e => { const rv=document.getElementById('remoteVideo'); if(rv){ rv.srcObject=e.streams[0]; rv.play().catch(()=>{}); } };
+function callUI(html){
+  let d=document.getElementById("callOverlay");
+  if(!d){ d=document.createElement("div"); d.id="callOverlay"; document.body.appendChild(d); }
+  d.style.cssText="position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:24px 16px;background:radial-gradient(circle at 50% 0%,#1a2340 0%,#0b1020 70%);color:#e5e7eb;";
+  const nick = (currentChat && currentChat.nick) || ("#" + (window.callTarget||""));
+  const init = (nick[0]||"?").toUpperCase();
+  d.innerHTML = `
+    <div style="width:100%;display:flex;justify-content:space-between;font-size:14px;color:#9ca3af;"><span onclick="endCall()" style="cursor:pointer">‹ Назад</span><span style="font-weight:700;color:#22d3ee;letter-spacing:2px;">NOVA</span></div>
+    <div style="display:flex;flex-direction:column;align-items:center;flex:1;justify-content:center;">
+      <div style="position:relative;">
+        <div style="position:absolute;inset:-18px;border-radius:50%;background:radial-gradient(circle,rgba(34,211,238,.25),transparent 70%);animation:pulse 2s infinite;"></div>
+        <div style="width:128px;height:128px;border-radius:50%;background:linear-gradient(135deg,#22d3ee,#3b82f6);display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:900;color:#001018;box-shadow:0 0 50px rgba(34,211,238,.55);position:relative;">${init}</div>
+      </div>
+      <div style="font-size:26px;font-weight:800;margin-top:18px;letter-spacing:.5px;">${nick}</div>
+      <div id="callStatus" style="font-size:14px;color:#22d3ee;margin-top:6px;">Соединение…</div>
+      <div id="lkVideoBox" style="width:100%;max-width:480px;display:flex;flex-direction:column;gap:8px;margin-top:14px;"></div>
+    </div>
+    <div style="width:100%;display:flex;justify-content:space-around;align-items:center;padding:12px 0;gap:8px;">
+      <button onclick="toggleSpeaker()" style="width:70px;height:70px;border-radius:50%;border:none;background:rgba(255,255,255,.10);backdrop-filter:blur(10px);color:#fff;font-size:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;">🔊<span style="font-size:10px;color:#cbd5e1;">динамик</span></button>
+      <button onclick="toggleVideo()" style="width:70px;height:70px;border-radius:50%;border:none;background:rgba(255,255,255,.10);backdrop-filter:blur(10px);color:#fff;font-size:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;">📹<span style="font-size:10px;color:#cbd5e1;">видео</span></button>
+      <button onclick="toggleMic()" style="width:70px;height:70px;border-radius:50%;border:none;background:rgba(255,255,255,.10);backdrop-filter:blur(10px);color:#fff;font-size:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;">🎤<span style="font-size:10px;color:#cbd5e1;">звук</span></button>
+      <button onclick="endCall()" style="width:70px;height:70px;border-radius:50%;border:none;background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;font-size:24px;box-shadow:0 0 25px rgba(239,68,68,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;">✖<span style="font-size:10px;color:#fff;">завершить</span></button>
+    </div>`;
 }
 
 if(socket)socket.on('call-offer', async (d)=>{
   try{ toast('Входящий звонок от '+d.from,'crystal'); }catch(e){}
   if(callActive && callTarget !== d.from) return;
-  callTarget = d.from; callActive = true;
-  callUI(`<h2>📞 Входящий звонок</h2><p id="callStatus">От ${d.from}</p><button class="btn crystal" onclick="acceptCall('${d.from}', ${JSON.stringify(d.offer).replace(/"/g,'&quot;')})">Принять</button> <button class="btn ghost" onclick="rejectCall('${d.from}')">Отклонить</button>`);
+  callTarget = d.from; callActive = true; window.__callSec=0; window.__callTimer=setInterval(()=>{ window.__callSec++; const st=document.getElementById("callStatus"); if(st) st.textContent="00:"+String(window.__callSec).padStart(2,"0"); },1000);
+  callUI(`<div style="display:flex;flex-direction:column;align-items:center;flex:1;justify-content:center;">
+  <div style="width:120px;height:120px;border-radius:50%;background:linear-gradient(135deg,#22d3ee,#3b82f6);display:flex;align-items:center;justify-content:center;font-size:46px;font-weight:800;color:#001018;box-shadow:0 0 40px rgba(34,211,238,.4);">${String(inc.from).slice(-1)}</div>
+  <div style="font-size:24px;font-weight:800;margin-top:16px;">Входящий звонок</div>
+  <div style="font-size:14px;color:#22d3ee;margin-top:6px;">от #${inc.from}</div>
+</div>
+<div style="width:100%;display:flex;justify-content:space-around;padding:12px 0;">
+  <button onclick="acceptIncoming('${inc.room}', ${inc.video})" style="width:64px;height:64px;border-radius:50%;border:none;background:#22c55e;color:#fff;font-size:22px;">✓</button>
+  <button onclick="rejectIncoming(${inc.from})" style="width:64px;height:64px;border-radius:50%;border:none;background:#ef4444;color:#fff;font-size:22px;">✖</button>
+</div>`);
   startRing();
 });
 
@@ -557,16 +743,17 @@ async function startCall(video=false){
     if(lkRoom) await lkRoom.disconnect();
     const { Room, RoomEvent } = LivekitClient;
     lkRoom = new Room();
-    lkRoom.on(RoomEvent.TrackSubscribed, (track) => {
+    lkRoom.on(RoomEvent.LocalTrackPublished, (pub)=>{ try{ const el=pub.track.attach(); el.style.cssText="width:110px;height:150px;object-fit:cover;border-radius:10px;position:fixed;right:12px;top:70px;z-index:10000;border:1px solid #22d3ee;"; el.id="lkLocalBox"; document.body.appendChild(el); }catch(e){} });
+  lkRoom.on(RoomEvent.TrackSubscribed, (track) => {
       const el = track.attach();
       el.autoplay = true;
-      if(track.kind === "video"){ el.style.width="100%"; el.style.borderRadius="12px"; lkVideoEl = el; }
+      if(track.kind === "video"){ el.style.width="100%"; el.style.borderRadius="12px"; el.style.maxHeight="60vh"; lkVideoEl = el; const box=document.getElementById("lkVideoBox"); (box||document.body).appendChild(el); }
       else { el.style.display="none"; lkAudioEl = el; }
-      document.body.appendChild(el);
+      if(track.kind!=="video") document.body.appendChild(el);
     });
     await lkRoom.connect(r.url, r.token);
     await lkRoom.localParticipant.enableCameraAndMicrophone();
-    callUI(`<h2>📞 Звонок</h2><p id="callStatus">Подключено</p><button class="btn ghost" onclick="endCall()">Завершить</button>`);
+    callUI(`<div id="lkVideoBox" style="width:100%;max-width:480px;display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div><h2>${video?"📹":"📞"} Звонок</h2><p id="callStatus">Подключено</p><button class="btn ghost" onclick="endCall()">Завершить</button>`);
     callActive = true;
   } catch(e){ toast("Ошибка звонка: " + e.message, "error"); }
 }
@@ -575,7 +762,7 @@ async function endCall(){
   try { if(lkRoom) await lkRoom.disconnect(); } catch(e){}
   if(lkAudioEl) { lkAudioEl.remove(); lkAudioEl=null; }
   if(lkVideoEl) { lkVideoEl.remove(); lkVideoEl=null; }
-  lkRoom = null; callActive = false;
+  lkRoom = null; callActive = false; if(window.__callTimer){ clearInterval(window.__callTimer); window.__callTimer=null; }
   hideCallUI();
 }
 
@@ -649,6 +836,41 @@ async function __novaStart(){
 }
 __novaStart(); // direct
 document.addEventListener("deviceready", __novaStart);
+</script>
+<script>
+async function uploadAvatar(){
+  const inp=document.createElement("input"); inp.type="file"; inp.accept="image/*";
+  inp.onchange=()=>{ const f=inp.files[0]; if(!f) return; const r=new FileReader(); r.onload=async()=>{ try{ await api("/api/avatar","POST",{avatar:r.result}); toast("Аватар обновлён","green"); render(); }catch(e){ toast("Ошибка аватара","error"); } }; r.readAsDataURL(f); };
+  inp.click();
+}
+</script>
+<script>
+async function createGroup(){
+  const name=prompt("Название группы:"); if(!name) return;
+  try{ await api("/api/groups","POST",{name, members:[currentUser.id]}); toast("Группа создана","green"); }catch(e){ toast("Ошибка группы","error"); }
+}
+</script>
+<script>
+function renderSettings(){
+  const u=currentUser||{};
+  return `<div class="settings-screen">
+    <div class="settings-head">
+      <div class="settings-avatar">${(u.nickname||"?").slice(0,1).toUpperCase()}</div>
+      <div><div class="settings-name">${esc(u.nickname||"Пользователь")}</div><div class="settings-sub">ID #${u.id||"-"} · ${esc(u.email||"")}</div></div>
+    </div>
+    <div class="settings-group">
+      <div class="settings-item" onclick="goTo('profile')"><div class="settings-ico">👤</div><div><div class="settings-title">Аккаунт</div><div class="settings-desc">Ник, email, аватар</div></div></div>
+      <div class="settings-item" onclick="toggleTheme()"><div class="settings-ico">🌗</div><div><div class="settings-title">Тема</div><div class="settings-desc">Тёмная / светлая</div></div></div>
+      <div class="settings-item" onclick="toast('Уведомления')"><div class="settings-ico">🔔</div><div><div class="settings-title">Уведомления</div><div class="settings-desc">Push, звук, бейдж</div></div></div>
+      <div class="settings-item" onclick="toast('Конфиденциальность')"><div class="settings-ico">🔒</div><div><div class="settings-title">Конфиденциальность</div><div class="settings-desc">Доступ, сессии</div></div></div>
+    </div>
+    <div class="settings-group">
+      <div class="settings-item" onclick="toast('Данные и память')"><div class="settings-ico">💾</div><div><div class="settings-title">Данные и память</div><div class="settings-desc">Кэш, медиа</div></div></div>
+      <div class="settings-item" onclick="toast('Язык')"><div class="settings-ico">🌐</div><div><div class="settings-title">Язык</div><div class="settings-desc">Русский</div></div></div>
+      <div class="settings-item" onclick="toast('О приложении')"><div class="settings-ico">ℹ️</div><div><div class="settings-title">О приложении</div><div class="settings-desc">Nova v${VERSION}</div></div></div>
+    </div>
+  </div>`;
+}
 </script>
 </body>
 </html>
