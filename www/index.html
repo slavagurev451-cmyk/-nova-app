@@ -414,7 +414,7 @@ function beep(){ try{ const ac=new (window.AudioContext||window.webkitAudioConte
 function startRing(){ stopRing(); beep(); ringTimer=setInterval(beep, 2000); }
 function stopRing(){ if(ringTimer){ clearInterval(ringTimer); ringTimer=null; } }
 
-function startCall(true){ return startCall(); }
+function startCall(video){ return startCall(); }
 async function startCall(){
   if(callActive) return;
   const to = currentChat.id;
@@ -497,13 +497,7 @@ function hangup(){
 }
 </script>
 
-<script>
-document.addEventListener('deviceready', async () => {
-  try {
-    
-setInterval(function(){ if(typeof currentPage!=='undefined' && currentPage==='chat') refreshChatStatus(); }, 30000);
-setTimeout(refreshChatStatus, 1500);
-</script>
+
 
 <script>
 let recSec=0, recInt=null, recCancelled=false;
