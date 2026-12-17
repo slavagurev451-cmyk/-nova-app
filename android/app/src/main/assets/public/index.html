@@ -410,20 +410,6 @@ function beep(){ try{ const ac=new (window.AudioContext||window.webkitAudioConte
 function startRing(){ stopRing(); beep(); ringTimer=setInterval(beep, 2000); }
 function stopRing(){ if(ringTimer){ clearInterval(ringTimer); ringTimer=null; } }
 
-function startCall(video){ return startCall(); }
-async function startCall(){
-  if(callActive) return;
-  const to = currentChat.id;
-  callTarget = to;
-  callActive = true;
-  callUI(`<h2>📞 Вызов ${esc(currentChat.nick)}…</h2><p id="callStatus">Гудки…</p><button class="btn ghost" onclick="endCall()">Отмена</button>`);
-  startRing();
-  try { localStream = await navigator.mediaDevices.getUserMedia({audio:true, video:true}); } catch(e){ callUI('<h2>Нет доступа к микрофону</h2><button class="btn ghost" onclick="endCall()">Закрыть</button>'); return; }
-  createPC();
-  const offer = await pc.createOffer();
-  await pc.setLocalDescription(offer);
-  socket.emit('call-offer', { to, from: currentUser.id, offer });
-}
 
 function createPC(){
   pc = new RTCPeerConnection(RTC_CFG);
@@ -564,6 +550,7 @@ let lkRoom = null, lkAudioEl = null, lkVideoEl = null;
 async function startCall(video=false){
   if(!currentChat) return;
   const roomName = "chat_" + Math.min(currentUser.id, currentChat.id) + "_" + Math.max(currentUser.id, currentChat.id);
+  try{ await api("/api/call/invite", "POST", { to: currentChat.id, room: roomName, video: !!video }); }catch(e){}
   try {
     const r = await api("/api/livekit/token", "POST", { room: roomName });
     if(!r || !r.token || !r.url) return toast("LiveKit не настроен", "error");
@@ -667,3 +654,51 @@ document.addEventListener("deviceready", __novaStart);
 </html>
 
 
+<script>
+window.__callPoll = setInterval(async ()=>{
+  try{
+    if(!currentUser || callActive) return;
+    const inc = await api("/api/call/incoming");
+    if(inc && inc.from){
+      callActive = true; callTarget = inc.from;
+      const html = '<h2>📞 Входящий звонок</h2><p>От пользователя #' + inc.from + '</p>' +
+        '<button class="btn crystal" onclick="acceptIncoming(\'' + inc.room + '\', ' + (inc.video ? 'true' : 'false') + ')">Принять</button> ' +
+        '<button class="btn ghost" onclick="rejectIncoming(' + inc.from + ')">Отклонить</button>';
+      callUI(html);
+    }
+  }catch(e){}
+}, 3000);
+
+async function acceptIncoming(room, video){
+  callActive = false; hideCallUI();
+  await startCall(!!video);
+}
+async function rejectIncoming(from){
+  callActive = false; hideCallUI();
+  try{ await api("/api/call/end", "POST", { to: from }); }catch(e){}
+}
+</script>
+<script>
+window.__callPoll = setInterval(async ()=>{
+  try{
+    if(!currentUser || callActive) return;
+    const inc = await api("/api/call/incoming");
+    if(inc && inc.from){
+      callActive = true; callTarget = inc.from;
+      const html = '<h2>📞 Входящий звонок</h2><p>От пользователя #' + inc.from + '</p>' +
+        '<button class="btn crystal" onclick="acceptIncoming(\'' + inc.room + '\', ' + (inc.video ? 'true' : 'false') + ')">Принять</button> ' +
+        '<button class="btn ghost" onclick="rejectIncoming(' + inc.from + ')">Отклонить</button>';
+      callUI(html);
+    }
+  }catch(e){}
+}, 3000);
+
+async function acceptIncoming(room, video){
+  callActive = false; hideCallUI();
+  await startCall(!!video);
+}
+async function rejectIncoming(from){
+  callActive = false; hideCallUI();
+  try{ await api("/api/call/end", "POST", { to: from }); }catch(e){}
+}
+</script>
