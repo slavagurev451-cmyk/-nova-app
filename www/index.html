@@ -393,7 +393,7 @@ function initSocket(){
   try{ setNetStatus(false); var tx=document.getElementById('netStatusText'); if(tx) tx.textContent='Сервер просыпается…'; }catch(e){}
   Promise.resolve().then(()=>{
     if(socket) return;
-    socket = io(API_URL, { auth: { token: token }, transports: ["polling","websocket"], reconnection: true, reconnectionDelay: 1500, reconnectionAttempts: Infinity });
+    socket = io(API_URL, { auth: { token: token }, transports: ["websocket"], reconnection: true, reconnectionDelay: 1500, reconnectionAttempts: Infinity });
 if(socket)socket.on('connect', ()=>{ console.log('socket connected'); try{ setNetStatus(true); }catch(e){}  });
     if(socket)socket.on('reconnect', ()=>{ try{  }catch(e){} });
     if(socket)socket.on('disconnect', ()=>{ try{ setNetStatus(false); }catch(e){} console.log('socket disconnected'); });
