@@ -1221,7 +1221,7 @@ function renderSettings(){
     <div class="settings-group">
       <div class="settings-item" onclick="openSub('data')"><div class="settings-ico">💾</div><div><div class="settings-title">Данные и память</div><div class="settings-desc">Кэш, медиа</div></div></div>
       <div class="settings-item" onclick="openSub('lang')"><div class="settings-ico">🌐</div><div><div class="settings-title">Язык</div><div class="settings-desc">${window.__lang==="en"?"English":"Русский"}</div></div></div>
-      <div class="settings-item" onclick="openSub('about')"><div class="settings-ico">ℹ️</div><div><div class="settings-title">О приложении</div><div class="settings-desc">Nova v${VERSION}</div></div><div class="settings-item" onclick="doLogout()" style="margin-top:10px;border-color:rgba(239,68,68,.35);background:rgba(239,68,68,.08);"><div class="settings-ico">🚪</div><div><div class="settings-title" style="color:#f87171;">Выйти</div><div class="settings-desc">Выход из аккаунта</div></div></div>v></div>
+      <div class="settings-item" onclick="openSub('about')"><div class="settings-ico">ℹ️</div><div><div class="settings-title">О приложении</div><div class="settings-desc">Nova v${VERSION}</div></div></div>v></div>
     </div>
   </div>`;
 }
@@ -2021,19 +2021,8 @@ function doLogout(){
 </script>
 <script>window.__logoutBtnAdded=1;</script>
 <script>
-/* === NOVA: block self-chat === */
-(function(){
-  const _orig = window.renderSearchResults;
-  if(typeof _orig === "function" && !_orig.__selfPatched){
-    window.renderSearchResults = function(list){
-      try{ list = (list||[]).filter(u => !currentUser || u.id !== currentUser.id); }catch(e){}
-      return _orig(list);
-    };
-    window.renderSearchResults.__selfPatched = true;
-  }
-})();
-</script>
-<script>
+/* self-chat filter removed (Избранное) */
+
 /* === NOVA: auto notif request + instruction fallback === */
 (function(){
   async function askNotif(){
@@ -2363,6 +2352,162 @@ body::before,body::after{animation:nvDrift1 12s ease-in-out infinite,nvGlowPulse
     }catch(e){}
   }
   markPulse(); setTimeout(markPulse,1500); setTimeout(markPulse,4000);
+})();
+</script>
+
+<style>
+/* === NOVA: fix gray bars === */
+html,body{
+  background:#0b0806 !important;
+  min-height:100% !important;
+  height:100% !important;
+  margin:0 !important;
+  padding:0 !important;
+  overscroll-behavior:none;
+}
+body{
+  padding-top:env(safe-area-inset-top,0px) !important;
+  padding-bottom:env(safe-area-inset-bottom,0px) !important;
+}
+/* убираем серые полосы от системных баров */
+#app,.container,.chat-screen{
+  background:#0b0806 !important;
+  min-height:100vh;
+  padding-bottom:calc(76px + env(safe-area-inset-bottom,0px)) !important;
+}
+/* если WebView даёт серый фон — перекрываем */
+body::before,body::after{ z-index:-1; }
+</style>
+<button id="__settingsBack" onclick="render();" style="position:fixed;left:12px;top:12px;z-index:9999;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(20,16,12,.85);color:#fff;font-size:18px;">←</button>
+<script>
+/* === NOVA: safe logout inject === */
+(function(){
+  function inject(){
+    try{
+      // ищем экран настроек: контейнер с "О приложении"
+      if(!document.body.innerText.includes("О приложении")) return;
+      if(document.getElementById("__logoutBtnInject")) return;
+      const d=document.createElement("div");
+      d.id="__logoutBtnInject";
+      d.className="settings-item";
+      d.style.cssText="margin-top:12px;border-color:rgba(239,68,68,.35);background:rgba(239,68,68,.08);";
+      d.innerHTML='<div class="settings-ico">🚪</div><div><div class="settings-title" style="color:#f87171;">Выйти</div><div class="settings-desc">Выход из аккаунта</div></div>';
+      d.onclick=function(){ doLogout(); };
+      // вставляем в конец последнего блока настроек
+      const cards=document.querySelectorAll(".settings-item");
+      if(cards.length){ cards[cards.length-1].parentElement.appendChild(d); }
+      else document.body.appendChild(d);
+    }catch(e){}
+  }
+  setInterval(inject, 1200);
+})();
+</script>
+
+<style>
+/* === NOVA: warm design v5 (soulful, warm) === */
+:root{
+  --nv-bg:#120d0a;
+  --nv-card:rgba(38,28,20,.72);
+  --nv-stroke:rgba(255,220,180,.10);
+  --nv-amber:#ffb86b;
+  --nv-peach:#ff8fa3;
+  --nv-violet:#b07cff;
+  --nv-grad:linear-gradient(135deg,#ffb86b 0%,#ff8fa3 50%,#b07cff 100%);
+  --nv-glow:0 0 24px rgba(255,184,107,.38), 0 0 60px rgba(176,124,255,.18);
+  --nv-txt:#f5ece2;
+  --nv-muted:#b3a292;
+}
+html,body{background:var(--nv-bg) !important;color:var(--nv-txt) !important;}
+.panel,.settings-card,.profile-card,.chat-card,.modal-box,.auth-box,.chat-top,.hdr{
+  background:var(--nv-card) !important;
+  border-color:var(--nv-stroke) !important;
+  backdrop-filter:blur(16px) saturate(130%) !important;
+  -webkit-backdrop-filter:blur(16px) saturate(130%) !important;
+}
+.settings-desc,.muted,.chat-last{color:var(--nv-muted) !important;}
+.logo,.chat-head-name,.settings-name,.login-title{
+  background:linear-gradient(90deg,#ffb86b,#ff8fa3,#b07cff);
+  -webkit-background-clip:text;background-clip:text;color:transparent !important;
+}
+.nova-btn,.btn:not(.ghost):not(.danger),.chat-send:last-child{
+  background:var(--nv-grad) !important;box-shadow:var(--nv-glow) !important;color:#1a0f00 !important;
+}
+.chat-send{background:rgba(255,184,107,.12) !important;border-color:rgba(255,184,107,.25) !important;}
+.chat-icon{background:rgba(255,184,107,.10) !important;border-color:rgba(255,184,107,.22) !important;}
+.chat-badge{background:var(--nv-amber) !important;color:#1a0f00 !important;}
+.online-dot,.dot{background:var(--nv-amber) !important;box-shadow:0 0 12px var(--nv-amber) !important;}
+#msgInput:focus{box-shadow:0 0 0 2px rgba(255,184,107,.35),0 0 24px rgba(255,184,107,.2) !important;}
+/* тёплые свои сообщения */
+.msg.mine,#chatBox .sent > div{
+  background:linear-gradient(135deg,rgba(255,184,107,.95),rgba(255,143,163,.95)) !important;
+  color:#1a0f00 !important;
+}
+/* фон — тёплые пятна */
+body::before{background:radial-gradient(circle,#ffb86b,transparent 70%) !important;}
+body::after{background:radial-gradient(circle,#b07cff,transparent 70%) !important;}
+/* мягче тени */
+.chat-card:hover{box-shadow:0 10px 30px rgba(255,184,107,.14) !important;border-color:rgba(255,184,107,.3) !important;}
+/* кнопка назад в настройках — в цвет темы */
+#__settingsBack{background:rgba(38,28,20,.9) !important;border-color:rgba(255,184,107,.3) !important;color:var(--nv-txt) !important;}
+</style>
+<script>
+/* === NOVA: warm design v5 === */
+(function(){
+  // сочный splash при каждом запуске (если нет)
+  function makeSplash(){
+    if(document.getElementById("novaSplash2")) return;
+    const d=document.createElement("div");
+    d.id="novaSplash2";
+    d.style.cssText="position:fixed;inset:0;z-index:100001;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#2a1f16 0%,#0b0806 75%);transition:opacity .6s ease,visibility .6s ease;";
+    d.innerHTML='<div style="font-size:46px;font-weight:900;letter-spacing:3px;background:linear-gradient(90deg,#ffb86b,#ff8fa3,#b07cff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 40px rgba(255,184,107,.45);animation:nvLogoPulse 2s ease-in-out infinite;">NOVA</div><div style="margin-top:8px;color:#b3a292;font-size:13px;letter-spacing:2px;">messenger</div><div style="margin-top:24px;width:48px;height:48px;border-radius:50%;border:3px solid rgba(255,184,107,.25);border-top-color:#ffb86b;animation:nvSpin 1s linear infinite;"></div>';
+    document.body.appendChild(d);
+    setTimeout(()=>{ d.style.opacity="0"; d.style.visibility="hidden"; setTimeout(()=>d.remove(),700); }, 1300);
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", makeSplash); else makeSplash();
+})();
+</script>
+<script>
+/* === NOVA: swipe navigation === */
+(function(){
+  let sx=0, sy=0, st=0, tracking=false;
+  const THRESH=80;
+
+  function inInput(el){
+    if(!el) return false;
+    const tag=(el.tagName||"").toLowerCase();
+    return tag==="input"||tag==="textarea"||el.isContentEditable;
+  }
+
+  document.addEventListener("touchstart",(e)=>{
+    if(e.touches.length!==1) return;
+    if(inInput(e.target)) return;
+    const t=e.touches[0]; sx=t.clientX; sy=t.clientY; st=Date.now(); tracking=true;
+  },{passive:true});
+
+  document.addEventListener("touchend",(e)=>{
+    if(!tracking) return; tracking=false;
+    if(!e.changedTouches || !e.changedTouches.length) return;
+    const t=e.changedTouches[0];
+    const dx=t.clientX-sx, dy=t.clientY-sy, dt=Date.now()-st;
+    if(dt>600) return;
+    if(Math.abs(dx)<THRESH || Math.abs(dy)>Math.abs(dx)*0.7) return;
+
+    try{
+      if(dx>0){
+        // свайп вправо = назад
+        if(document.getElementById("novaSplash2")||document.getElementById("novaSplash")) return;
+        // если открыт чат — назад к чатам
+        if(typeof currentChat!=="undefined" && currentChat && typeof goTo==="function"){ goTo("chats"); return; }
+        // если не главный экран — на чаты
+        if(typeof currentPage!=="undefined" && currentPage!=="chats" && typeof goTo==="function"){ goTo("chats"); return; }
+      } else {
+        // свайп влево = вперёд (если возможно)
+        if(typeof currentPage!=="undefined" && currentPage==="chats"){
+          // из чатов — в поиск/профиль? не навязываем; можно оставить
+        }
+      }
+    }catch(e){}
+  },{passive:true});
 })();
 </script>
 </body>
