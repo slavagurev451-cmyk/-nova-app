@@ -581,7 +581,7 @@ let currentUser = null;
 let currentPage = 'chats';
 let theme = localStorage.getItem('nova_theme') || 'dark';
 let currentChat = null;
-let socket = null;
+let socket = null, callActive = false, callTarget = null;
 
 async function api(path, method='GET', body=null){
   const opts = { method, headers:{'Content-Type':'application/json'} };
@@ -1542,6 +1542,20 @@ window.__storiesClient=1;
 async function addStory(){ const t=prompt("Ваша история (до 200 символов):"); if(!t) return; try{ await api("/api/stories","POST",{text:t}); toast("История добавлена","green"); }catch(e){ toast("Ошибка","error"); } }
 async function viewStories(){ try{ const st=await api("/api/stories"); if(!st||!st.length){ toast("Нет историй"); return; } showStory(st[0]); }catch(e){} }
 function showStory(s){ const d=document.createElement("div"); d.className="story-view"; d.innerHTML=`<button class="story-close" onclick="this.parentNode.remove()">✖</button><div class="story-ring"><div class="story-inner">${esc((s.nickname||"?")[0].toUpperCase())}</div></div><div class="story-text">${esc(s.text)}</div><div class="story-time">${new Date(s.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}</div>`; document.body.appendChild(d); }
+</script>
+<script>
+function openChatMenu(){
+  let m=document.getElementById("modalRoot"); if(!m){ m=document.createElement("div"); m.id="modalRoot"; document.body.appendChild(m); }
+  m.innerHTML=`<div class="modal-bg" onclick="if(event.target===this)this.remove()"><div class="modal-box" style="animation:popIn .25s ease"><h2 class="modal-title">Меню чата</h2><button class="modal-item" onclick="pickWallpaper()">🖼 Обои чата</button><button class="modal-item" onclick="toast('Очистить чат')">🧹 Очистить</button><button class="modal-item danger" onclick="toast('Удалить чат')">🗑 Удалить</button><button class="modal-item" onclick="document.getElementById('modalRoot').innerHTML=''">Закрыть</button></div></div>`;
+}
+
+async function toggleVideo(){
+  try{ if(!lkRoom) return; window.__camOn=!window.__camOn; if(window.__camOn){ await lkRoom.localParticipant.enableCameraAndMicrophone(); toast("Видео вкл"); } else { await lkRoom.localParticipant.setCameraEnabled(false); toast("Видео выкл"); } }catch(e){ toast("Ошибка видео","error"); }
+}
+
+async function toggleMic(){
+  try{ if(!lkRoom) return; window.__micOn=!window.__micOn; await lkRoom.localParticipant.setMicrophoneEnabled(!!window.__micOn); toast(window.__micOn?"Микрофон вкл":"Микрофон выкл"); }catch(e){ toast("Ошибка микрофона","error"); }
+}
 </script>
 </body>
 </html>
