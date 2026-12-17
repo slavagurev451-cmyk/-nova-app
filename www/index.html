@@ -784,10 +784,10 @@ async function searchUsers(){
   try{
     let rows = await api('/api/users/search?q=' + encodeURIComponent(q)); if(!Array.isArray(rows)) rows = [];
     $('#searchRes').innerHTML = rows.length ? rows.map(u=>`
-      <div class="pay-step">
+      <div class="pay-step" data-id="${u.id}" data-nick="${esc(u.nickname||('user'+u.id))}">
         <div class="avatar">${esc((u.nickname||'?')[0].toUpperCase())}</div>
         <div style="flex:1"><strong>#${u.id} ${esc(u.nickname)}</strong><div class="muted">${u.role||'user'}</div></div>
-        <button class="btn sm crystal" onclick="openChatFromSearch(this)" data-id="">💬</button>
+        <button class="btn sm crystal" onclick="openChatFromSearch(this)" data-id="${u.id}" data-nick="${esc(u.nickname||('user'+u.id))}">💬</button>
       </div>
     `).join('') : '<p class="muted center">Никого не найдено</p>';
   }catch(e){ toast(e.message,'error'); }
@@ -1644,9 +1644,15 @@ setTimeout(randomizeWave, 600);
 <script>
 function openChatFromSearch(el){
   try{
-    const card=el.closest(".search-card")||el;
-    const id=card.getAttribute("data-id");
-    const nick=card.getAttribute("data-nick")||("user"+id);
+    const btn = el.closest("button") || el;
+    const card = el.closest(".pay-step, .search-card") || btn;
+    let id = btn.getAttribute("data-id") || card.getAttribute("data-id");
+    let nick = btn.getAttribute("data-nick") || card.getAttribute("data-nick") || ("user"+id);
+    if(!id){
+      // fallback: взять id из текста карточки (#123)
+      const m = (card.innerText||"").match(/#(\d+)/);
+      if(m) id = m[1];
+    }
     if(id) openChat(Number(id), nick);
   }catch(e){ toast("Ошибка открытия чата","error"); }
 }
@@ -2378,7 +2384,7 @@ body{
 /* если WebView даёт серый фон — перекрываем */
 body::before,body::after{ z-index:-1; }
 </style>
-<button id="__settingsBack" onclick="render();" style="position:fixed;left:12px;top:12px;z-index:9999;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(20,16,12,.85);color:#fff;font-size:18px;">←</button>
+
 <script>
 /* === NOVA: safe logout inject === */
 (function(){
@@ -2510,6 +2516,117 @@ body::after{background:radial-gradient(circle,#b07cff,transparent 70%) !importan
   },{passive:true});
 })();
 </script>
+<script>
+/* === NOVA: subpage back button (only in settings subpages) === */
+(function(){
+  function injectBack(){
+    try{
+      // подстраница настроек = есть контейнер subContent/modalRoot с заголовком раздела, но НЕ главный экран
+      const sub = document.getElementById("subContent") || document.querySelector(".modal-box");
+      if(!sub) return;
+      if(document.getElementById("__subBack")) return;
+      const b=document.createElement("button");
+      b.id="__subBack";
+      b.innerHTML="←";
+      b.style.cssText="position:sticky;top:8px;margin:8px 0 6px;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,184,107,.3);background:rgba(38,28,20,.9);color:#f5ece2;font-size:18px;z-index:5;";
+      b.onclick=function(){ try{ if(typeof openSub==="function") openSub("main"); else if(typeof render==="function") render(); }catch(e){} };
+      sub.insertBefore(b, sub.firstChild);
+    }catch(e){}
+  }
+  setInterval(injectBack, 900);
+})();
+</script>
+
+<style>
+/* === NOVA: neon revert + perf (dark cyan/violet, light & fast) === */
+:root{
+  --nv-bg:#05060c;
+  --nv-card:rgba(18,20,35,.72);
+  --nv-stroke:rgba(255,255,255,.08);
+  --nv-amber:#22d3ee;
+  --nv-peach:#a855f7;
+  --nv-violet:#6366f1;
+  --nv-grad:linear-gradient(135deg,#22d3ee 0%,#6366f1 50%,#a855f7 100%);
+  --nv-glow:0 0 18px rgba(34,211,238,.35);
+  --nv-txt:#e8eaf2;
+  --nv-muted:#8b90a6;
+}
+html,body{
+  background:#05060c !important;
+  color:var(--nv-txt) !important;
+  overscroll-behavior:none;
+}
+body{
+  background:
+    radial-gradient(900px 500px at 15% -10%, rgba(34,211,238,.18) 0%, transparent 60%),
+    radial-gradient(800px 480px at 110% 10%, rgba(168,85,247,.16) 0%, transparent 55%),
+    #05060c !important;
+}
+/* убираем тяжёлый анимированный фон */
+body::before,body::after{
+  animation:none !important;
+  filter:blur(70px) !important;
+  opacity:.35 !important;
+  z-index:-1 !important;
+}
+body::before{background:radial-gradient(circle,#22d3ee,transparent 70%) !important;}
+body::after{background:radial-gradient(circle,#a855f7,transparent 70%) !important;}
+
+/* панели/карточки — без постоянных анимаций и тяжёлых теней */
+.panel,.settings-card,.profile-card,.modal-box,.auth-box,.chat-card,.search-card,.group-card{
+  animation:none !important;
+  background:var(--nv-card) !important;
+  border-color:var(--nv-stroke) !important;
+  box-shadow:0 8px 24px rgba(0,0,0,.35) !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+.container::after,.panel::after,.settings-card::after,.profile-card::after,.chat-card::after,.search-card::after,.group-card::after{
+  display:none !important;
+}
+/* blur только там, где реально нужно */
+.hdr,.chat-top,.modal-box,.bottom-nav{
+  backdrop-filter:blur(12px) !important;
+  -webkit-backdrop-filter:blur(12px) !important;
+}
+
+/* кнопки — градиент без перелива */
+.nova-btn,.btn:not(.ghost):not(.danger),.chat-send:last-child{
+  animation:none !important;
+  background:var(--nv-grad) !important;
+  background-size:100% 100% !important;
+  box-shadow:var(--nv-glow) !important;
+  color:#001018 !important;
+}
+.chat-send{background:rgba(34,211,238,.10) !important;border-color:rgba(34,211,238,.25) !important;}
+.chat-icon{background:rgba(34,211,238,.08) !important;border-color:rgba(34,211,238,.22) !important;}
+.chat-badge{background:var(--nv-amber) !important;color:#001018 !important;animation:none !important;}
+.online-dot,.dot{background:var(--nv-amber) !important;box-shadow:0 0 10px var(--nv-amber) !important;animation:none !important;}
+#msgInput:focus{box-shadow:0 0 0 2px rgba(34,211,238,.35) !important;}
+
+/* свои сообщения — cyan градиент */
+.msg.mine,#chatBox .sent > div{
+  background:linear-gradient(135deg,rgba(34,211,238,.95),rgba(99,102,241,.95)) !important;
+  color:#001018 !important;
+}
+
+/* отключаем 3D-параллакс и пульс-кольца */
+.chat-card,.profile-card{transform:none !important;}
+.nv-pulse-ring::after{display:none !important;}
+
+/* сплэш — оставляем, но без pulse-анимации на тексте (быстрее) */
+#novaSplash2 .nv-logo,#novaSplash .nv-logo{animation:none !important;}
+
+/* быстрые переходы */
+*{transition-duration:.12s !important;}
+
+/* логотип/шапка — неон */
+.logo,.chat-head-name,.settings-name,.login-title{
+  background:linear-gradient(90deg,#22d3ee,#6366f1,#a855f7) !important;
+  -webkit-background-clip:text !important;background-clip:text !important;
+  color:transparent !important; animation:none !important;
+}
+</style>
 </body>
 </html>
 
