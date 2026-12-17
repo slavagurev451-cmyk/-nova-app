@@ -560,6 +560,74 @@ __fixLayout
 .story-time{font-size:12px;color:#9ca3af;margin-top:8px}
 .story-close{position:absolute;top:20px;right:20px;font-size:24px;background:none;border:none;color:#fff}
 __storiesClient
+
+.search-list,.container{padding-bottom:120px!important}
+.search-card{cursor:pointer;position:relative;z-index:70}
+.search-card .btn.sm.crystal{position:relative;z-index:80;min-width:44px;min-height:44px;border-radius:14px!important;font-size:18px!important}
+.search-card:active{transform:scale(.98)}
+__fixSearchOverlap
+
+.chat-screen{padding-bottom:90px!important;box-sizing:border-box!important}
+.chat-messages{padding-bottom:110px!important}
+.chat-input-bar{bottom:14px!important;z-index:90!important}
+.bottom-nav{z-index:60!important}
+__chatSafeArea
+
+.rec-panel{position:fixed;left:12px;right:12px;bottom:88px;z-index:9999;display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px;border-radius:26px;background:linear-gradient(180deg,rgba(20,28,50,.97),rgba(11,16,32,.99));border:1px solid rgba(34,211,238,.35);box-shadow:0 20px 60px rgba(0,0,0,.75),0 0 50px rgba(34,211,238,.2);backdrop-filter:blur(20px);animation:riseIn .3s cubic-bezier(.34,1.56,.64,1)}
+.rec-ring{position:relative;width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.rec-ring::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#22d3ee,#6366f1,#a855f7,#22d3ee);animation:spinRing 2s linear infinite;mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 0)}
+.rec-ring::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:2px solid rgba(34,211,238,.3);animation:glowPulse 2s infinite}
+.rec-mic{font-size:30px;z-index:1;animation:breathe 1.5s infinite}
+@keyframes spinRing{to{transform:rotate(360deg)}}
+.rec-waves{display:flex;align-items:center;gap:4px;height:30px}
+.rec-waves span{width:4px;border-radius:3px;background:linear-gradient(180deg,#22d3ee,#a855f7);animation:waveAnim 1s infinite ease-in-out}
+.rec-waves span:nth-child(1){height:10px;animation-delay:0s}
+.rec-waves span:nth-child(2){height:22px;animation-delay:.1s}
+.rec-waves span:nth-child(3){height:30px;animation-delay:.2s}
+.rec-waves span:nth-child(4){height:18px;animation-delay:.3s}
+.rec-waves span:nth-child(5){height:26px;animation-delay:.4s}
+.rec-waves span:nth-child(6){height:12px;animation-delay:.5s}
+@keyframes waveAnim{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
+.rec-timer{font-size:20px;font-weight:900;color:#22d3ee;font-variant-numeric:tabular-nums;text-shadow:0 0 16px rgba(34,211,238,.6)}
+.rec-btns{display:flex;gap:12px;width:100%}
+.rec-btn{flex:1;padding:14px;border-radius:16px;border:none;font-weight:800;font-size:14px;cursor:pointer;transition:.2s}
+.rec-btn.cancel{background:rgba(239,68,68,.15);color:#ef4444;border:1px solid rgba(239,68,68,.35)}
+.rec-btn.send{background:linear-gradient(135deg,#22d3ee,#6366f1,#a855f7);color:#001018;box-shadow:0 0 30px rgba(34,211,238,.5)}
+.rec-btn:active{transform:scale(.95)}
+__fancyRecBar
+
+.voice-player{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:18px;background:rgba(34,211,238,.12);border:1px solid rgba(34,211,238,.25);min-width:200px}
+.voice-play{width:38px;height:38px;border-radius:50%;border:none;background:linear-gradient(135deg,#22d3ee,#6366f1);color:#001018;font-size:16px;cursor:pointer;box-shadow:0 0 16px rgba(34,211,238,.5)}
+.voice-progress{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}
+.voice-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#22d3ee,#a855f7);border-radius:3px;transition:width .1s}
+.voice-time{font-size:11px;color:#9ca3af;font-variant-numeric:tabular-nums}
+__voicePlayer
+
+.voice-wave{display:flex;align-items:center;gap:2px;height:26px;flex:1}
+.voice-wave span{width:3px;border-radius:2px;background:linear-gradient(180deg,#22d3ee,#a855f7);opacity:.85}
+__voiceWave
+
+#voiceBtn.recording{background:linear-gradient(135deg,#ef4444,#b91c1c)!important;box-shadow:0 0 26px rgba(239,68,68,.8),0 0 50px rgba(239,68,68,.4)!important;animation:micPulse 1s infinite}
+@keyframes micPulse{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
+__micPulse
+
+@keyframes msgSent{0%{transform:scale(1)}40%{transform:scale(1.08) translateY(-4px)}100%{transform:scale(1) translateY(0)}}
+.msg-row.sent .msg-bubble{animation:msgSent .4s cubic-bezier(.34,1.56,.64,1)}
+__sendAnim
+
+#voiceBtn.recording::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(34,211,238,.6);animation:micRing 1s infinite}
+@keyframes micRing{0%{transform:scale(1);opacity:1}100%{transform:scale(1.4);opacity:0}}
+__micRing
+
+.msg-bubble{transition:transform .12s ease, box-shadow .2s ease}
+.msg-bubble:active{transform:scale(.96);box-shadow:0 0 26px rgba(34,211,238,.55)}
+__bubblePress
+
+@keyframes readPop{0%{opacity:0;transform:scale(.5)}60%{opacity:1;transform:scale(1.3)}100%{opacity:1;transform:scale(1)}}
+__readAnim
+
+body,.container,.panel,.chat-card,.settings-card,.profile-card,.bottom-nav{transition:background .4s ease,color .3s ease,border-color .3s ease}
+__themeTransition
 </style>
 <script src="livekit.js"></script>
 </head>
@@ -744,7 +812,7 @@ async function loadMessages(){
     box.innerHTML = msgs.length ? msgs.map(m=>{ let dl=dayLabel(m.created_at); let sep=''; if(dl!==lastDay){ lastDay=dl; sep=`<div style="text-align:center;margin:10px 0"><span style="background:var(--card2);color:var(--muted);font-size:11px;padding:3px 10px;border-radius:10px">${dl}</span></div>`; } return sep + `
         <div style="display:flex;justify-content:${m.from_id===currentUser.id?'flex-end':'flex-start'};margin-bottom:8px">
           <div style="max-width:70%;padding:10px 14px;border-radius:14px;background:${m.from_id===currentUser.id?'var(--crystal)':'var(--bg2)'};color:${m.from_id===currentUser.id?'#001018':'var(--text)'}">
-            ${m.audio ? `<audio controls src="${m.audio}" style="max-width:200px"></audio>` : (m.media ? `<img src="${m.media}" style="max-width:220px;border-radius:10px;display:block">` : `<div style="font-size:13px">${esc(m.text)}</div>`)}
+            ${m.audio ? `<div class="voice-player"><button class="voice-play" onclick="playVoice(this)">▶</button><div class="voice-wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><span class="voice-time">0:00</span><audio src="${m.audio}" preload="metadata" style="display:none"></audio></div>` : (m.media ? `<img src="${m.media}" style="max-width:220px;border-radius:10px;display:block">` : `<div style="font-size:13px">${esc(m.text)}</div>`)}
             <div style="font-size:10px;opacity:.6;margin-top:4px">${fdate(m.created_at)}${m.from_id===currentUser.id ? (m.read ? " ✓✓" : " ✓") : ""}</div>
           </div>
         </div>
@@ -768,7 +836,7 @@ async function sendMsg(){
     const row = document.createElement("div");
     row.style.cssText = "display:flex;justify-content:flex-end;margin-bottom:8px;";
     row.innerHTML = `<div style="max-width:70%;padding:10px 14px;border-radius:14px;background:var(--crystal);color:#001018;font-size:13px;">${esc(text)}</div>`;
-    box.appendChild(row);
+    box.appendChild(row); row.classList.add("sent");
     box.scrollTop = box.scrollHeight;
   }
   try{
@@ -973,44 +1041,22 @@ function hangup(){
 
 <script>
 let mediaRec=null, recSec=0, recInt=null, recCancelled=false;
-function showRecBar(){
-  let bar=document.getElementById('recBar');
-  if(!bar){ bar=document.createElement('div'); bar.id='recBar'; bar.className='rec-bar'; bar.style.cssText='position:fixed;left:12px;right:12px;bottom:80px;z-index:99'; document.body.appendChild(bar); }
-  bar.innerHTML='<span class="rec-dot"></span><span class="rec-time" id="recTime">00:00</span><span style="flex:1"></span><button class="rec-cancel" onclick="cancelVoice()">Отмена</button><button class="rec-cancel" style="color:var(--crystal)" onclick="stopVoice()">Отправить</button>';
+function showRecBar(){ try{ __tone(880,0.12,"sine",0.12); __tone(1320,0.16,"sine",0.08,0.06); if(navigator.vibrate) navigator.vibrate(40); }catch(e){} try{ const b=document.getElementById("voiceBtn"); if(b) b.classList.add("recording"); }catch(e){}
+  let bar=document.getElementById("recBar");
+  if(!bar){ bar=document.createElement("div"); bar.id="recBar"; document.body.appendChild(bar); }
+  bar.className="rec-panel";
+  bar.innerHTML=`<div class="rec-ring"><div class="rec-mic">🎙️</div></div>
+    <div class="rec-waves"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="rec-timer" id="recTime">00:00</div>
+    <div class="rec-btns">
+      <button class="rec-btn cancel" onclick="cancelVoice()">Отмена</button>
+      <button class="rec-btn send" onclick="stopVoice()">Отправить</button>
+    </div>`;
   recSec=0; recCancelled=false;
   if(recInt) clearInterval(recInt);
-  recInt=setInterval(()=>{ recSec++; const m=String(Math.floor(recSec/60)).padStart(2,'0'); const s2=String(recSec%60).padStart(2,'0'); const el=document.getElementById('recTime'); if(el) el.textContent=m+':'+s2; },1000);
+  recInt=setInterval(()=>{ recSec++; const m=String(Math.floor(recSec/60)).padStart(2,"0"); const s2=String(recSec%60).padStart(2,"0"); const el=document.getElementById("recTime"); if(el) el.textContent=m+":"+s2; },1000);
 }
-function hideRecBar(){ const bar=document.getElementById('recBar'); if(bar) bar.remove(); if(recInt){ clearInterval(recInt); recInt=null; } }
-function cancelVoice(){ recCancelled=true; if(mediaRec && mediaRec.state==='recording'){ mediaRec.onstop=null; mediaRec.stop(); } try{ if(window.__recStream) window.__recStream.getTracks().forEach(t=>t.stop()); }catch(e){} hideRecBar(); const b=document.getElementById('voiceBtn'); if(b) b.textContent='🎤'; }
-</script>
-
-<script>
-async function startVoice(){
-  if(mediaRec && mediaRec.state==='recording'){ stopVoice(); return; }
-  try{
-    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
-    window.__recStream = stream;
-    mediaRec = new MediaRecorder(stream);
-    chunks = [];
-    mediaRec.ondataavailable = e => { if(e.data.size>0) chunks.push(e.data); };
-    mediaRec.onstop = async () => {
-      hideRecBar();
-      if(recCancelled){ try{stream.getTracks().forEach(t=>t.stop());}catch(e){} return; }
-      const blob = new Blob(chunks, {type:'audio/webm'});
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try{ await api('/api/messages','POST',{to:currentChat.id, audio:reader.result}); loadMessages(); }catch(e){}
-      };
-      reader.readAsDataURL(blob);
-      try{ stream.getTracks().forEach(t=>t.stop()); }catch(e){}
-      const b=document.getElementById('voiceBtn'); if(b) b.textContent='🎤';
-    };
-    mediaRec.start();
-    showRecBar();
-    const b=document.getElementById('voiceBtn'); if(b) b.textContent='⏹';
-  }catch(e){ try{ toast('Нет доступа к микрофону','error'); }catch(_){} }
-}
+function hideRecBar(){ try{ __tone(520,0.14,"sine",0.10); if(navigator.vibrate) navigator.vibrate([30,40,30]); }catch(e){} try{ const b=document.getElementById("voiceBtn"); if(b) b.classList.remove("recording"); }catch(e){} const bar=document.getElementById("recBar"); if(bar) bar.remove(); if(recInt){ clearInterval(recInt); recInt=null; } }
 function stopVoice(){ if(mediaRec && mediaRec.state==='recording') mediaRec.stop(); }
 </script>
 
@@ -1556,6 +1602,45 @@ async function toggleVideo(){
 async function toggleMic(){
   try{ if(!lkRoom) return; window.__micOn=!window.__micOn; await lkRoom.localParticipant.setMicrophoneEnabled(!!window.__micOn); toast(window.__micOn?"Микрофон вкл":"Микрофон выкл"); }catch(e){ toast("Ошибка микрофона","error"); }
 }
+</script>
+<script>
+window.__fancySounds=1;
+function __ac(){ try{ return new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; } }
+function __tone(freq, dur, type, vol, when){
+  const ac=__ac(); if(!ac) return;
+  const o=ac.createOscillator(), g=ac.createGain();
+  o.type=type||"sine"; o.frequency.value=freq;
+  const t=ac.currentTime+(when||0);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol||0.15, t+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+(dur||0.25));
+  o.connect(g); g.connect(ac.destination);
+  o.start(t); o.stop(t+(dur||0.25)+0.05);
+}
+function playDing(){ if(window.__notif&&!window.__notif.sound) return; __tone(880,0.18,"sine",0.14); __tone(1320,0.22,"sine",0.10,0.08); }
+function playSend(){ __tone(660,0.12,"triangle",0.12); __tone(990,0.16,"triangle",0.08,0.05); }
+function playError(){ __tone(180,0.25,"sawtooth",0.10); }
+function playCallStart(){ __tone(520,0.16,"sine",0.14); __tone(780,0.20,"sine",0.12,0.10); __tone(1040,0.24,"sine",0.10,0.20); }
+function playCallEnd(){ __tone(780,0.16,"sine",0.12); __tone(520,0.20,"sine",0.10,0.10); }
+function playRing(){
+  if(window.__notif&&!window.__notif.sound) return;
+  __tone(880,0.20,"sine",0.16); __tone(1100,0.22,"sine",0.14,0.14); __tone(880,0.20,"sine",0.16,0.30);
+  if(window.__ringTimer) clearTimeout(window.__ringTimer);
+  window.__ringTimer=setTimeout(()=>{ if(window.__ringing) playRing(); }, 1400);
+}
+</script>
+<script>
+function playVoice(btn){
+  const wrap=btn.closest(".voice-player"); const a=wrap.querySelector("audio"); const bar=wrap.querySelector(".voice-progress span"); const t=wrap.querySelector(".voice-time");
+  if(a.paused){ a.play(); btn.textContent="⏸"; a.ontimeupdate=()=>{ const p=(a.currentTime/(a.duration||1))*100; bar.style.width=p+"%"; t.textContent=Math.floor(a.currentTime)+"s"; }; a.onended=()=>{ btn.textContent="▶"; bar.style.width="0%"; t.textContent="0:00"; }; }
+  else { a.pause(); btn.textContent="▶"; }
+}
+</script>
+<script>
+function randomizeWave(){
+  document.querySelectorAll(".voice-wave span").forEach(el=>{ el.style.height=(6+Math.random()*20)+"px"; });
+}
+setTimeout(randomizeWave, 600);
 </script>
 </body>
 </html>
