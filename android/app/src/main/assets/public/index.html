@@ -388,27 +388,19 @@ async function loadMe(){
 
 // ===== SOCKET =====
 function initSocket(){
-  if(socket || !currentUser) return;
-  function setNetStatus(on){ try{ let b=document.getElementById("sockBadge"); if(!b){ const t=document.getElementById("netStatusText"); if(t){ b=document.createElement("span"); b.id="sockBadge"; b.style.cssText="font-size:10px;margin-left:6px;opacity:.8"; t.parentNode.appendChild(b); } } if(b) b.textContent = on ? "socket: ON" : "socket: OFF"; }catch(e){} window.__sockBadge=1; var el=document.getElementById('netStatus'); var t=document.getElementById('netStatusText'); if(el){ el.className='net-status '+(on?'on':'off'); } if(t){ t.textContent = on?'Готов к общению':'Нет связи'; } }
-  try{ setNetStatus(false); var tx=document.getElementById('netStatusText'); if(tx) tx.textContent='Сервер просыпается…'; }catch(e){}
-  Promise.resolve().then(()=>{
-    if(socket) return;
-    socket = io(API_URL, { auth: { token: token }, transports: ["polling","websocket"], reconnection: true, reconnectionDelay: 1500, reconnectionAttempts: Infinity });
-if(socket)socket.on('connect', ()=>{ console.log('socket connected'); try{ setNetStatus(true); }catch(e){}  });
-    if(socket)socket.on('reconnect', ()=>{ try{  }catch(e){} });
-    if(socket)socket.on('disconnect', ()=>{ try{ setNetStatus(false); }catch(e){} console.log('socket disconnected'); });
-    if(socket)socket.on('message', (msg)=>{ if(currentPage==="chats" && typeof loadChats==="function") loadChats();
-      if(currentPage === 'chat' && currentChat && (msg.from_id===currentChat.id || msg.to_id===currentChat.id)){ loadMessages(); }
-      else { try{ toast('💬 Новое сообщение','crystal'); }catch(e){} }
-    });
-  if(socket)socket.on("typing", (d)=>{ if(currentChat && d.from===currentChat.id){ const el=document.getElementById("typingInd"); if(el){ el.style.display="block"; clearTimeout(window.__typT); window.__typT=setTimeout(()=>el.style.display="none", 2500); } } });
-    if(socket)socket.on('call-offer', async (d)=>{ try{ toast('Входящий звонок от '+d.from,'crystal'); }catch(e){} if(callActive && callTarget !== d.from) return; callTarget = d.from; callActive = true; callUI(`<h2>📞 Входящий звонок</h2><p id="callStatus">От ${d.from}</p><button class="btn crystal" onclick="acceptCall('${d.from}', ${JSON.stringify(d.offer).replace(/"/g,'&quot;')})">Принять</button> <button class="btn ghost" onclick="rejectCall('${d.from}')">Отклонить</button>`); startRing(); });
-    if(socket)socket.on('call-answer', async (d)=>{ stopRing(); if(!pc) return; await pc.setRemoteDescription(new RTCSessionDescription(d.answer)); callStarted(); });
-    if(socket)socket.on('call-ice', async (d)=>{ if(pc) try{ await pc.addIceCandidate(new RTCIceCandidate(d.candidate)); }catch(e){} });
-    if(socket)socket.on('call-end', ()=>{ stopRing(); try{ hangup(); }catch(e){} });
-    if(socket)socket.on('call-reject', ()=>{ stopRing(); callUI('<h2>Звонок отклонён</h2><button class="btn ghost" onclick="hideCallUI()">Закрыть</button>'); setTimeout(function(){ try{ hangup(); }catch(e){} }, 1500); });
-    
-  });
+  if(window.__pollTimer) clearInterval(window.__pollTimer);
+  function setNetStatus(on){ var el=document.getElementById("netStatus"); var t=document.getElementById("netStatusText"); if(el){ el.className="net-status "+(on?"on":"off"); } if(t){ t.textContent = on?"Готов к общению":"Нет связи"; } }
+  setNetStatus(true);
+  window.__pollTimer = setInterval(async ()=>{
+    try{
+      await api("/api/health");
+      setNetStatus(true);
+      if(currentUser){
+        if(typeof loadChats==="function" && currentPage==="chats") loadChats();
+        if(currentPage==="chat" && currentChat) loadMessages();
+      }
+    }catch(e){ setNetStatus(false); }
+  }, 3000);
 }
 
 
@@ -646,10 +638,26 @@ async function __novaStart(){
   log("start");
   try{ if(typeof tryRestore==="function"){ log("tryRestore"); await tryRestore(); } }catch(e){ log("tryRestore err: "+e.message); }
   try{ if(typeof loadMe==="function" && !currentUser){ log("loadMe"); await loadMe(); } }catch(e){ log("loadMe err: "+e.message); }
-  try{ if(typeof initSocket==="function"){ log("initSocket"); initSocket(); } }catch(e){ log("initSocket err: "+e.message); }
+  try{  }catch(e){ log("initSocket err: "+e.message); }
   try{ if(typeof render==="function"){ log("render"); render(); } }catch(e){ log("render err: "+e.message); }
   
   try{ if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia){ await navigator.mediaDevices.getUserMedia({audio:true}); log("perm audio ok"); } }catch(e){ log("perm audio err"); }
+  
+  window.__healthPoll=1;
+  setInterval(async ()=>{
+    try{
+      const r = await fetch(API_URL + "/api/health");
+      const j = await r.json();
+      const on = !!(j && j.ok);
+      const el=document.getElementById("netStatus"), t=document.getElementById("netStatusText");
+      if(el) el.className="net-status "+(on?"on":"off");
+      if(t) t.textContent = on?"Готов к общению":"Нет связи";
+    }catch(e){
+      const el=document.getElementById("netStatus"), t=document.getElementById("netStatusText");
+      if(el) el.className="net-status off";
+      if(t) t.textContent="Нет связи";
+    }
+  }, 3000);
   log("done");
 }
 __novaStart(); // direct
