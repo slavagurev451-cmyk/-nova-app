@@ -3064,7 +3064,8 @@ window.openNovaChatMenu = openNovaChatMenu;
       // ищем форму входа (поле loginEmail)
       const emailInput = document.getElementById("loginEmail");
       if(!emailInput) return;
-      const form = emailInput.closest(".auth-box, .panel, .modal-box, form") || emailInput.parentElement;
+      const form = emailInput.closest(".login-card, .auth-box, .panel, .modal-box, form") || emailInput.parentElement;
+      if(form && form.classList && form.classList.contains("login-card")){ form.style.display = ""; }
       if(!form) return;
       if(document.getElementById("__novaGoogleBtn")) return;
 
@@ -3136,7 +3137,19 @@ window.openNovaChatMenu = openNovaChatMenu;
   };
 })();
 </script>
-</body>
+
+<style>
+/* === NOVA: fix bg z-index (content above blobs) === */
+#app{ position:relative; z-index:2; }
+body::before,body::after{ z-index:-1 !important; pointer-events:none !important; }
+.login-screen{ position:relative; z-index:3; }
+</style>
+
+<style>
+/* === NOVA: hide email/pass for google === */
+#loginEmail,#loginPass{ display:none !important; }
+.login-input{ display:none !important; }
+</style></body>
 </html>
 
 
