@@ -3073,7 +3073,7 @@ window.openNovaChatMenu = openNovaChatMenu;
       btn.type = "button";
       btn.innerHTML = '<span style="font-weight:900;">G</span> Войти через Google';
       btn.style.cssText = "width:100%;margin:12px 0 6px;padding:14px;border-radius:14px;border:none;background:linear-gradient(135deg,#4285F4,#34A853);color:#fff;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 0 24px rgba(66,133,244,.4);";
-      btn.onclick = googleSignIn;
+      btn.onclick = function(){ if(typeof window.__novaGoogleSignIn==="function") window.__novaGoogleSignIn(); else googleSignIn(); };
       form.insertBefore(btn, form.firstChild);
 
       // скрыть форму email/пароль и регистрацию (вход только через Google)
@@ -3097,6 +3097,43 @@ window.openNovaChatMenu = openNovaChatMenu;
   setInterval(injectGoogleButton, 1000);
   setTimeout(injectGoogleButton, 500);
   document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) injectGoogleButton(); });
+})();
+</script>
+<script>
+/* === NOVA: google native bridge === */
+(function(){
+  // приём токена от нативного Google Sign-In
+  window.__onGoogleToken = async function(idToken){
+    try{
+      if(!idToken){ toast("Google: нет токена","error"); return; }
+      const data = await api("/api/auth/google","POST",{ idToken });
+      if(data && data.token){
+        token = data.token;
+        localStorage.setItem("nova_token", token);
+        currentUser = data.user;
+        try{ localStorage.setItem("nova_user", JSON.stringify(currentUser)); }catch(e){}
+        toast("Вход выполнен","green");
+        render();
+      } else {
+        toast("Ошибка входа: " + ((data && data.error) || "нет токена"),"error");
+      }
+    }catch(e){ toast("Ошибка Google-входа: " + (e && e.message || e),"error"); }
+  };
+
+  window.__onGoogleError = function(err){
+    try{ toast("Google вход отменён/ошибка" + (err ? (": " + err) : ""),"error"); }catch(e){}
+  };
+
+  // перехват кнопки "Войти через Google" → нативный вызов
+  window.__novaGoogleSignIn = function(){
+    try{
+      if(window.NovaBridge && typeof window.NovaBridge.googleSignIn === "function"){
+        window.NovaBridge.googleSignIn();
+      } else {
+        toast("Нативный Google Sign-In недоступен","error");
+      }
+    }catch(e){ toast("Ошибка вызова Google: " + (e && e.message || e),"error"); }
+  };
 })();
 </script>
 </body>

@@ -19,6 +19,12 @@ import androidx.activity.EdgeToEdge;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.BridgeActivity;
+import com.google.android.gms.auth.api.signin.GoogleSignIn;
+import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
+import com.google.android.gms.auth.api.signin.GoogleSignInClient;
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
+import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.tasks.Task;
 
 public class MainActivity extends BridgeActivity {
     private ValueCallback<Uri[]> filePathCallback;
@@ -70,12 +76,14 @@ public class MainActivity extends BridgeActivity {
                 return true;
             }
         });
-        webView.loadUrl("file:///android_asset/public/index.html");
+        webView.addJavascriptInterface(new NovaBridge(), "NovaBridge");
+      webView.loadUrl("file:///android_asset/public/index.html");
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        if (requestCode == FILE_REQ) {
+        if (requestCode == RC_GOOGLE) { handleGoogleResult(data); return; }
+      if (requestCode == FILE_REQ) {
             if (filePathCallback != null) {
                 Uri[] results = null;
                 if (resultCode == RESULT_OK && data != null && data.getData() != null) {
@@ -111,5 +119,55 @@ public class MainActivity extends BridgeActivity {
         }
       });
     } catch (Exception e) { }
+  }
+
+  // === Google Sign-In (native) ===
+  private static final int RC_GOOGLE = 8912;
+  private static final String GOOGLE_WEB_CLIENT_ID = "884062066684-dj46nsa2lu5n920h4iakfhl70sp46ha3.apps.googleusercontent.com";
+  private GoogleSignInClient googleClient;
+
+  public void startGoogleSignIn() {
+    try {
+      GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+        .requestIdToken(GOOGLE_WEB_CLIENT_ID)
+        .requestEmail()
+        .build();
+      googleClient = GoogleSignIn.getClient(this, gso);
+      startActivityForResult(googleClient.getSignInIntent(), RC_GOOGLE);
+    } catch (Exception e) {
+      sendGoogleResult(null, "init err: " + e.getMessage());
+    }
+  }
+
+  private void sendGoogleResult(String token, String err) {
+    try {
+      final String js;
+      if (token != null) js = "window.__onGoogleToken && window.__onGoogleToken('" + token.replace("'", "") + "')";
+      else js = "window.__onGoogleError && window.__onGoogleError('" + (err == null ? "" : err.replace("'", "")) + "')";
+      runOnUiThread(new Runnable() { @Override public void run() {
+        try { if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().evaluateJavascript(js, null); } catch (Exception e) { }
+      }});
+    } catch (Exception e) { }
+  }
+
+  private void handleGoogleResult(Intent data) {
+    try {
+      Task<GoogleSignInAccount> task = GoogleSignIn.getSignedInAccountFromIntent(data);
+      GoogleSignInAccount acc = task.getResult(ApiException.class);
+      String idToken = acc != null ? acc.getIdToken() : null;
+      if (idToken != null) sendGoogleResult(idToken, null);
+      else sendGoogleResult(null, "no idToken");
+    } catch (ApiException e) {
+      sendGoogleResult(null, "ApiException " + e.getStatusCode());
+    } catch (Exception e) {
+      sendGoogleResult(null, e.getMessage());
+    }
+  }
+
+  public class NovaBridge {
+    @android.webkit.JavascriptInterface
+    public void googleSignIn() {
+      runOnUiThread(new Runnable() { @Override public void run() { startGoogleSignIn(); } });
+    }
   }
 }
