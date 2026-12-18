@@ -813,7 +813,7 @@ async function loadMessages(){
     box.innerHTML = msgs.length ? msgs.map(m=>{ let dl=dayLabel(m.created_at); let sep=''; if(dl!==lastDay){ lastDay=dl; sep=`<div style="text-align:center;margin:10px 0"><span style="background:var(--card2);color:var(--muted);font-size:11px;padding:3px 10px;border-radius:10px">${dl}</span></div>`; } return sep + `
         <div style="display:flex;justify-content:${m.from_id===currentUser.id?'flex-end':'flex-start'};margin-bottom:8px">
           <div style="max-width:70%;padding:10px 14px;border-radius:14px;background:${m.from_id===currentUser.id?'var(--crystal)':'var(--bg2)'};color:${m.from_id===currentUser.id?'#001018':'var(--text)'}">
-            ${m.audio ? `<div class="voice-player"><button class="voice-play" onclick="playVoice(this)">▶</button><div class="voice-wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><span class="voice-time">0:00</span><audio src="${m.audio}" preload="metadata" style="display:none"></audio></div>` : (m.media_type === "video_circle" ? `<video src="${m.media}" autoplay muted loop playsinline style="width:170px;height:170px;border-radius:50%;object-fit:cover;border:2px solid rgba(34,211,238,.45);display:block;cursor:pointer" onclick="this.muted=!this.muted"></video>` : (m.media ? `<img src="${m.media}" style="max-width:220px;border-radius:10px;display:block">` : `<div style="font-size:13px">${esc(m.text)}</div>`))}
+            ${m.audio ? `<div class="voice-player"><button class="voice-play" onclick="playVoice(this)">▶</button><div class="voice-wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><span class="voice-time">0:00</span><audio src="${m.audio}" preload="metadata" style="display:none"></audio></div>` : (m.media_type === "video_circle" ? `<video src="${m.media}" autoplay muted loop playsinline style="width:170px;height:170px;border-radius:50%;object-fit:cover;border:2px solid rgba(34,211,238,.45);display:block;cursor:pointer" onclick="this.muted=false; this.play();"></video>` : (m.media ? `<img src="${m.media}" style="max-width:220px;border-radius:10px;display:block">` : `<div style="font-size:13px">${esc(m.text)}</div>`))}
             <div style="font-size:10px;opacity:.6;margin-top:4px">${fdate(m.created_at)}${m.from_id===currentUser.id ? (m.read ? " ✓✓" : " ✓") : ""}</div>
           </div>
         </div>
@@ -1111,6 +1111,8 @@ async function startCall(video=false, forcedRoom=null){
         lkRoom.on(RoomEvent.Reconnected, ()=>{ try{ const el=document.getElementById("callStatus"); if(el) el.textContent="Подключено"; }catch(e){} });
         lkRoom.on(RoomEvent.Disconnected, ()=>{ try{ callActive=false; callTarget=null; hideCallUI(); }catch(e){} });
       }catch(e){}
+      if(!lkRoom || lkRoom.state !== "connected"){ await new Promise(r=>setTimeout(r,600)); }
+      if(!lkRoom || lkRoom.state !== "connected") throw new Error("room not connected");
       if(video){ await lkRoom.localParticipant.enableCameraAndMicrophone(); } else { await lkRoom.localParticipant.setMicrophoneEnabled(true); }
     callUI(`<div id="lkVideoBox" style="width:100%;max-width:480px;display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div><h2>${video?"📹":"📞"} Звонок</h2><p id="callStatus">Подключено</p><button class="btn ghost" onclick="endCall()">Завершить</button>`);
     callActive = true;
@@ -1659,7 +1661,8 @@ function openChatFromSearch(el){
 </script>
 <script>
 async function startVoice(){
-  try{ const stream=await navigator.mediaDevices.getUserMedia({audio:true}); window.__recStream=stream; mediaRec=new MediaRecorder(stream); chunks=[]; mediaRec.ondataavailable=e=>{ if(e.data.size>0) chunks.push(e.data); }; mediaRec.onstop=async()=>{ hideRecBar(); if(recCancelled){ try{stream.getTracks().forEach(t=>t.stop());}catch(e){} return; } const blob=new Blob(chunks,{type:"audio/webm"}); const reader=new FileReader(); reader.onload=async()=>{ try{ await api("/api/messages","POST",{to:currentChat.id,audio:reader.result}); loadMessages(); }catch(e){} }; reader.readAsDataURL(blob); try{stream.getTracks().forEach(t=>t.stop());}catch(e){} }; mediaRec.start(); showRecBar(); }catch(e){ toast("Нет доступа к микрофону","error"); }
+  recCancelled=false;
+  try{ const stream=await navigator.mediaDevices.getUserMedia({audio:true}); window.__recStream=stream; let __vmime="audio/webm"; if(!MediaRecorder.isTypeSupported(__vmime)){ __vmime = MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : (MediaRecorder.isTypeSupported("audio/ogg") ? "audio/ogg" : ""); } mediaRec = __vmime ? new MediaRecorder(stream,{mimeType:__vmime}) : new MediaRecorder(stream); chunks=[]; mediaRec.ondataavailable=e=>{ if(e.data.size>0) chunks.push(e.data); }; mediaRec.onstop=async()=>{ hideRecBar(); if(recCancelled){ try{stream.getTracks().forEach(t=>t.stop());}catch(e){} return; } const blob=new Blob(chunks,{type:"audio/webm"}); const reader=new FileReader(); reader.onload=async()=>{ try{ await api("/api/messages","POST",{to:currentChat.id,audio:reader.result}); loadMessages(); }catch(e){} }; reader.readAsDataURL(blob); try{stream.getTracks().forEach(t=>t.stop());}catch(e){} }; mediaRec.start(); showRecBar(); }catch(e){ toast("Нет доступа к микрофону","error"); }
 }
 function cancelVoice(){ recCancelled=true; if(mediaRec && mediaRec.state==="recording"){ mediaRec.onstop=null; mediaRec.stop(); } try{ if(window.__recStream) window.__recStream.getTracks().forEach(t=>t.stop()); }catch(e){} hideRecBar(); }
 </script>
@@ -2627,6 +2630,172 @@ body::after{background:radial-gradient(circle,#a855f7,transparent 70%) !importan
   color:transparent !important; animation:none !important;
 }
 </style>
+
+<style>
+/* === NOVA: perf v2 (lighter, same look) === */
+/* 1) backdrop-filter только на шапке/модалках/наве, у карточек — убираем (самое тяжёлое) */
+.panel,.settings-card,.profile-card,.chat-card,.search-card,.group-card,.auth-box,.pay-step{
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+.hdr,.chat-top,.modal-box,.bottom-nav{
+  backdrop-filter:blur(10px) !important;
+  -webkit-backdrop-filter:blur(10px) !important;
+}
+/* 2) постоянные анимации на карточках/кнопках — выключаем */
+.panel,.settings-card,.profile-card,.modal-box,.auth-box,.chat-card,.search-card,.group-card,
+.nova-btn,.btn:not(.ghost):not(.danger),.chat-send:last-child{
+  animation:none !important;
+}
+/* 3) декоративные ::after (shine) — убираем */
+.container::after,.panel::after,.settings-card::after,.profile-card::after,.chat-card::after,.search-card::after,.group-card::after{
+  display:none !important;
+}
+/* 4) 3D-параллакс и пульс-кольца */
+.chat-card,.profile-card{transform:none !important; will-change:auto !important;}
+.nv-pulse-ring::after{display:none !important;}
+/* 5) тяжёлые тени → лёгкие */
+.panel,.settings-card,.profile-card,.chat-card,.search-card,.group-card,.modal-box,.auth-box{
+  box-shadow:0 6px 18px rgba(0,0,0,.32) !important;
+}
+/* 6) быстрые переходы */
+*{transition-duration:.12s !important;}
+/* 7) анимированный фон (если ещё крутится) — статичные пятна */
+body::before,body::after{animation:none !important;}
+/* 8) smooth scroll не нужен */
+html{scroll-behavior:auto !important;}
+</style>
+<script>
+/* === NOVA: online status by last_seen === */
+(function(){
+  function fmtLast(ts){
+    if(!ts) return "не в сети";
+    const diff = Date.now() - ts;
+    if(diff < 120000) return "в сети";
+    const m = Math.floor(diff/60000);
+    if(m < 60) return "был(а) " + m + " мин назад";
+    const hh = Math.floor(m/60);
+    if(hh < 24) return "был(а) " + hh + " ч назад";
+    const d = Math.floor(hh/24);
+    return "был(а) " + d + " дн назад";
+  }
+  window.__fmtLast = fmtLast;
+
+  // обновляем статус в шапке чата, если есть currentChat и last_seen
+  async function refreshStatus(){
+    try{
+      if(typeof currentChat === "undefined" || !currentChat || !currentChat.id) return;
+      const el = document.getElementById("chatStatus");
+      if(!el) return;
+      // если это чат с собой — "Избранное"
+      if(typeof currentUser !== "undefined" && currentUser && currentChat.id === currentUser.id){
+        el.innerHTML = '<span class="online-dot"></span>Избранное';
+        return;
+      }
+      // берём last_seen из /api/users/search?q=id или из /api/chats
+      let ts = 0;
+      try{
+        const rows = await api("/api/users/search?q=" + encodeURIComponent(String(currentChat.id)));
+        if(Array.isArray(rows)){
+          const u = rows.find(x => Number(x.id) === Number(currentChat.id));
+          if(u && u.last_seen) ts = u.last_seen;
+        }
+      }catch(e){}
+      if(!ts){
+        try{
+          const ch = await api("/api/chats");
+          if(Array.isArray(ch)){
+            const c = ch.find(x => Number(x.id) === Number(currentChat.id));
+            if(c && c.last_seen) ts = c.last_seen;
+          }
+        }catch(e){}
+      }
+      const txt = fmtLast(ts);
+      el.innerHTML = (txt === "в сети" ? '<span class="online-dot"></span>' : '') + txt;
+    }catch(e){}
+  }
+
+  setInterval(refreshStatus, 5000);
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) refreshStatus(); });
+})();
+</script>
+<script>
+/* === NOVA: en translate overlay === */
+(function(){
+  const MAP = {
+    "Чаты":"Chats","Поиск":"Search","Профиль":"Profile","Настройки":"Settings",
+    "Готов к общению":"Ready to chat","Нет связи":"Offline",
+    "Настройки":"Settings","Аккаунт":"Account","Тема":"Theme","Уведомления":"Notifications",
+    "Конфиденциальность":"Privacy","Данные и память":"Data & storage","Язык":"Language",
+    "О приложении":"About","Выйти":"Log out","Выход из аккаунта":"Sign out",
+    "Тёмная / светлая":"Dark / light","Push, звук, бейдж":"Push, sound, badge",
+    "Доступ, сессии":"Access, sessions","Кэш, медиа":"Cache, media",
+    "Русский":"Russian","Английский":"English",
+    "Сообщение...":"Message...","Сообщение…":"Message…",
+    "Отправить":"Send","Голосовое":"Voice","Звонок":"Call","Завершить":"End",
+    "Входящий звонок":"Incoming call","Принять":"Accept","Отклонить":"Decline",
+    "Печатает...":"Typing...","Печатает…":"Typing…",
+    "Загрузка...":"Loading...","Загрузка…":"Loading…",
+    "Начни диалог":"Start a chat","Никого не найдено":"No users found",
+    "ИСКАТЬ":"SEARCH","Назад":"Back","Избранное":"Saved",
+    "в сети":"online","не в сети":"offline","был(а)":"last seen"
+  };
+  const KEYS = Object.keys(MAP).sort((a,b)=>b.length-a.length);
+
+  function translateText(node){
+    if(!node || node.nodeType!==3) return;
+    let t = node.nodeValue;
+    if(!t || !t.trim()) return;
+    let changed = false;
+    for(const k of KEYS){
+      if(t.includes(k)){ t = t.split(k).join(MAP[k]); changed = true; }
+    }
+    if(changed) node.nodeValue = t;
+  }
+
+  function walk(root){
+    try{
+      if(!root) return;
+      if(root.nodeType===3){ translateText(root); return; }
+      if(root.nodeType!==1) return;
+      // не трогаем поля ввода/скрипты/стили
+      const tag=(root.tagName||"").toLowerCase();
+      if(tag==="script"||tag==="style"||tag==="input"||tag==="textarea") return;
+      const w=document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+      let n; const arr=[];
+      while((n=w.nextNode())) arr.push(n);
+      arr.forEach(translateText);
+    }catch(e){}
+  }
+
+  function apply(){
+    try{
+      const lang = localStorage.getItem("nova_lang") || "ru";
+      if(lang !== "en") return;
+      walk(document.body);
+    }catch(e){}
+  }
+
+  // применяем после рендера (наблюдаем за DOM)
+  const obs = new MutationObserver(()=>{ try{ apply(); }catch(e){} });
+  obs.observe(document.body, {childList:true, subtree:true});
+  setTimeout(apply, 500);
+  setTimeout(apply, 1500);
+  setTimeout(apply, 3000);
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) apply(); });
+})();
+</script>
+<script>
+/* === NOVA: stopRing (fix ReferenceError) === */
+function stopRing(){
+  try{
+    if(window.__ringAudio){ try{ window.__ringAudio.pause(); window.__ringAudio.currentTime=0; }catch(e){} }
+    if(window.__ringTimer){ clearInterval(window.__ringTimer); window.__ringTimer=null; }
+    if(navigator.vibrate) navigator.vibrate(0);
+  }catch(e){}
+}
+window.stopRing = stopRing;
+</script>
 </body>
 </html>
 
@@ -2635,6 +2804,7 @@ body::after{background:radial-gradient(circle,#a855f7,transparent 70%) !importan
 /* old __callPoll removed */
 
 async function acceptIncoming(room, video){
+  try{ if(typeof stopRing==="function") stopRing(); }catch(e){}
   callActive = false; hideCallUI();
   try{ await startCall(!!video, room); callActive = true; }
   catch(e){ callActive=false; hideCallUI(); toast("Не удалось подключиться: "+e.message,"error"); }
