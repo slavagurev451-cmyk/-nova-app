@@ -1,5 +1,16 @@
 {
   "appId": "com.nova.app",
   "appName": "Nova",
-  "webDir": "www"
+  "webDir": "www",
+  "plugins": {
+    "GoogleAuth": {
+      "clientId": "884062066684-dj46nsa2lu5n920h4iakfhl70sp46ha3.apps.googleusercontent.com",
+      "serverClientId": "884062066684-dj46nsa2lu5n920h4iakfhl70sp46ha3.apps.googleusercontent.com",
+      "scopes": [
+        "email",
+        "profile"
+      ],
+      "forceCodeForRefreshToken": true
+    }
+  }
 }

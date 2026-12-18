@@ -639,7 +639,7 @@ __themeTransition
 <script>
 "use strict";
 const API_URL = 'https://nova-server-549u.onrender.com';
-const VERSION = '5.1';
+const VERSION = '5.2';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"'`\\]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;','\\':'&#92;'}[m]));
 const fdate = ts => new Date(ts).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
@@ -1027,6 +1027,7 @@ function toggleMute(){
 }
 function endCall(){
   try{ if(callTarget) socket.emit('call-end', { to: callTarget, from: currentUser.id }); }catch(e){}
+  try{ if(callTarget) api("/api/call/end","POST",{ to: callTarget }).catch(()=>{}); }catch(e){}
   hangup();
   setTimeout(function(){ try{ hangup(); }catch(e){} }, 300);
 }
@@ -1632,9 +1633,31 @@ function __tone(freq, dur, type, vol, when){
 </script>
 <script>
 function playVoice(btn){
-  const wrap=btn.closest(".voice-player"); const a=wrap.querySelector("audio"); const bar=wrap.querySelector(".voice-progress span"); const t=wrap.querySelector(".voice-time");
-  if(a.paused){ a.play(); btn.textContent="⏸"; a.ontimeupdate=()=>{ const p=(a.currentTime/(a.duration||1))*100; bar.style.width=p+"%"; t.textContent=Math.floor(a.currentTime)+"s"; }; a.onended=()=>{ btn.textContent="▶"; bar.style.width="0%"; t.textContent="0:00"; }; }
-  else { a.pause(); btn.textContent="▶"; }
+  try{
+    const wrap=btn.closest(".voice-player"); if(!wrap) return;
+    const a=wrap.querySelector("audio"); if(!a) return;
+    const bar=wrap.querySelector(".voice-progress span");
+    const t=wrap.querySelector(".voice-time");
+    const fmt=(sec)=>{ sec=Math.max(0,Math.floor(sec||0)); const m=Math.floor(sec/60); const s2=sec%60; return m+":"+String(s2).padStart(2,"0"); };
+    if(a.paused){
+      a.play();
+      btn.textContent="⏸";
+      a.ontimeupdate=()=>{
+        const p=(a.currentTime/(a.duration||1))*100;
+        if(bar) bar.style.width=p+"%";
+        if(t) t.textContent=fmt(a.currentTime);
+      };
+      a.onended=()=>{
+        btn.textContent="▶";
+        if(bar) bar.style.width="0%";
+        if(t) t.textContent = fmt(a.duration||0);
+      };
+      if(t){ setTimeout(()=>{ try{ if(a.duration && isFinite(a.duration)) t.textContent=fmt(a.duration); }catch(e){} }, 200); }
+    } else {
+      a.pause();
+      btn.textContent="▶";
+    }
+  }catch(e){ console.log("playVoice err", e && e.message); }
 }
 </script>
 <script>
@@ -2795,6 +2818,286 @@ function stopRing(){
   }catch(e){}
 }
 window.stopRing = stopRing;
+</script>
+<script>
+/* === NOVA: chat menu 3dots (TTL + block) === */
+(function(){
+  function ensureMenu(){
+    try{
+      // ищем кнопку ⋯ в шапке чата (openChatMenu)
+      let btn = document.querySelector('.chat-icon[onclick*="openChatMenu"]');
+      if(!btn){
+        btn = Array.from(document.querySelectorAll('.chat-icon')).find(b => (b.getAttribute('onclick')||'').includes('openChatMenu'));
+      }
+      if(!btn) return;
+      // переопределяем обработчик
+      btn.onclick = function(e){ e.stopPropagation(); openNovaChatMenu(); };
+    }catch(e){}
+  }
+
+  window.openNovaChatMenu = function(){
+    try{
+      if(!currentChat){ toast("Открой чат","error"); return; }
+      const old = document.getElementById("novaChatMenu");
+      if(old){ old.remove(); return; }
+      const m = document.createElement("div");
+      m.id = "novaChatMenu";
+      m.style.cssText = "position:fixed;right:12px;top:64px;z-index:10050;background:rgba(18,20,34,.97);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:6px;min-width:220px;backdrop-filter:blur(14px);box-shadow:0 14px 40px rgba(0,0,0,.55);";
+      const ttl = window.__msgTTL || 0;
+      const ttlLabel = ttl>0 ? ({5:"5 сек",60:"1 мин",3600:"1 час",86400:"1 день",604800:"1 неделя"}[ttl]||ttl+"с") : "Выкл";
+      const isBlocked = (window.__blockedIds||[]).includes(Number(currentChat.id));
+      const item = (label, onclick, color) => `<div onclick="${onclick}" style="padding:11px 14px;border-radius:10px;font-size:13px;color:${color||'#e8eaf2'};cursor:pointer;">${label}</div>`;
+      m.innerHTML =
+        `<div style="padding:8px 14px 4px;font-size:11px;color:#8b90a6;letter-spacing:.6px;">ЧАТ</div>`+
+        item("⏱ Исчезающие: "+ttlLabel, "openNovaTTLMenu()")+
+        item(isBlocked ? "✅ Разблокировать" : "🚫 Заблокировать", "toggleBlock(currentChat.id)", isBlocked ? "#4ade80" : "#f87171")+
+        `<div style="height:1px;background:rgba(255,255,255,.08);margin:6px 8px;"></div>`+
+        item("✖ Закрыть", "document.getElementById('novaChatMenu').remove()", "#8b90a6");
+      document.body.appendChild(m);
+      // закрытие по клику вне
+      setTimeout(()=>{
+        const h = (ev)=>{ if(!m.contains(ev.target)){ m.remove(); document.removeEventListener("pointerdown",h); } };
+        document.addEventListener("pointerdown", h);
+      }, 50);
+    }catch(e){ toast("Ошибка меню: "+e.message,"error"); }
+  };
+
+  window.openNovaTTLMenu = function(){
+    try{
+      const old = document.getElementById("novaChatMenu"); if(old) old.remove();
+      const opts = [["Выкл",0],["5 сек",5],["1 мин",60],["1 час",3600],["1 день",86400],["1 неделя",604800]];
+      const m = document.createElement("div");
+      m.id = "novaChatMenu";
+      m.style.cssText = "position:fixed;right:12px;top:64px;z-index:10050;background:rgba(18,20,34,.97);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:6px;min-width:220px;backdrop-filter:blur(14px);box-shadow:0 14px 40px rgba(0,0,0,.55);";
+      m.innerHTML = opts.map(o=>{
+        const act = (window.__msgTTL||0)===o[1];
+        return `<div onclick="setTTL(${o[1]});document.getElementById('novaChatMenu').remove();" style="padding:11px 14px;border-radius:10px;font-size:13px;color:${act?'#22d3ee':'#e8eaf2'};cursor:pointer;">${o[0]}${act?' ✓':''}</div>`;
+      }).join("");
+      document.body.appendChild(m);
+      setTimeout(()=>{
+        const h = (ev)=>{ if(!m.contains(ev.target)){ m.remove(); document.removeEventListener("pointerdown",h); } };
+        document.addEventListener("pointerdown", h);
+      }, 50);
+    }catch(e){}
+  };
+
+  // бейдж TTL в шапке, если включён
+  function renderTTLBadge(){
+    try{
+      const top = document.querySelector(".chat-top") || document.getElementById("chatStatus");
+      if(!top) return;
+      let b = document.getElementById("__ttlBadge");
+      const ttl = window.__msgTTL || 0;
+      if(ttl>0){
+        if(!b){
+          b = document.createElement("span");
+          b.id="__ttlBadge";
+          b.style.cssText="margin-left:8px;padding:3px 8px;border-radius:999px;background:rgba(34,211,238,.12);border:1px solid rgba(34,211,238,.35);color:#22d3ee;font-size:10px;font-weight:800;cursor:pointer;";
+          b.onclick = (e)=>{ e.stopPropagation(); openNovaChatMenu(); };
+          top.appendChild(b);
+        }
+        b.textContent = "⏱ " + ({5:"5с",60:"1м",3600:"1ч",86400:"1д",604800:"1н"}[ttl]||ttl+"с");
+      } else if(b){ b.remove(); }
+    }catch(e){}
+  }
+
+  // убираем ⏱ и 🚫 с панели/шапки (оставляем 📞/📹)
+  function cleanup(){
+    try{
+      document.querySelectorAll('.chat-send[onclick*="toggleTTL"]').forEach(b=>b.remove());
+      document.querySelectorAll('.chat-icon[onclick*="toggleBlock"]').forEach(b=>b.remove());
+    }catch(e){}
+  }
+
+  setInterval(()=>{ cleanup(); ensureMenu(); renderTTLBadge(); }, 1200);
+  setTimeout(()=>{ cleanup(); ensureMenu(); renderTTLBadge(); }, 300);
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ cleanup(); ensureMenu(); renderTTLBadge(); } });
+})();
+</script>
+<script>
+/* === NOVA: hide recbar on leave === */
+(function(){
+  function hideIfNotChat(){
+    try{
+      const pg = (typeof currentPage !== "undefined") ? currentPage : null;
+      if(pg !== "chat"){
+        if(typeof hideRecBar === "function") hideRecBar();
+        // если панель осталась в DOM — убираем вручную
+        document.querySelectorAll(".rec-panel").forEach(el=>{ try{ el.remove(); }catch(e){} });
+        window.__recPanelShown = false;
+      }
+    }catch(e){}
+  }
+  // при каждом рендере/переходе и периодически
+  setInterval(hideIfNotChat, 800);
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) hideIfNotChat(); });
+  // перехват goTo
+  if(typeof window.goTo === "function" && !window.goTo.__recPatched){
+    const _orig = window.goTo;
+    window.goTo = function(){
+      const r = _orig.apply(this, arguments);
+      setTimeout(hideIfNotChat, 50);
+      return r;
+    };
+    window.goTo.__recPatched = true;
+  }
+})();
+</script>
+<script>
+/* === NOVA: rejectIncoming (fix missing) === */
+async function rejectIncoming(from){
+  try{ if(typeof stopRing==="function") stopRing(); }catch(e){}
+  try{ hideCallUI(); }catch(e){}
+  callActive = false; callTarget = null;
+  try{ await api("/api/call/end","POST",{ to: from }); }catch(e){}
+  try{ if(typeof socket!=="undefined" && socket && socket.emit) socket.emit("call-reject", { to: from, from: currentUser && currentUser.id }); }catch(e){}
+  try{ await api("/api/messages","POST",{ to: from, text: "📞 Пропущенный звонок" }); }catch(e){}
+}
+window.rejectIncoming = rejectIncoming;
+</script>
+<script>
+/* === NOVA: in-chat banner (new message from another chat) === */
+(function(){
+  function showBanner(fromId, text){
+    try{
+      let b = document.getElementById("novaMsgBanner");
+      if(!b){
+        b = document.createElement("div");
+        b.id = "novaMsgBanner";
+        b.style.cssText = "position:fixed;left:12px;right:12px;top:64px;z-index:10060;background:rgba(18,20,34,.97);border:1px solid rgba(34,211,238,.35);border-radius:14px;padding:10px 14px;color:#e8eaf2;font-size:13px;display:flex;align-items:center;gap:10px;box-shadow:0 12px 36px rgba(0,0,0,.55);backdrop-filter:blur(12px);cursor:pointer;";
+        document.body.appendChild(b);
+      }
+      b.innerHTML = '<span style="font-size:16px;">💬</span><div style="flex:1;min-width:0;"><div style="font-weight:800;font-size:12px;color:#22d3ee;">Новое сообщение</div><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+(text||"")+'</div></div>';
+      b.onclick = ()=>{ try{ b.remove(); if(fromId && typeof openChat==="function") openChat(Number(fromId)); }catch(e){} };
+      clearTimeout(window.__bannerT);
+      window.__bannerT = setTimeout(()=>{ try{ b.remove(); }catch(e){} }, 5000);
+    }catch(e){}
+  }
+
+  // перехват new-message по сокету (если ещё нет обработки баннера)
+  function hook(){
+    try{
+      if(typeof socket === "undefined" || !socket || !socket.on) return;
+      if(socket.__bannerHooked) return;
+      socket.__bannerHooked = true;
+      socket.on("new-message", (d)=>{
+        try{
+          const fromId = d && (d.from || d.from_id || d.userId);
+          if(!fromId) return;
+          if(typeof currentPage !== "undefined" && currentPage === "chat" && currentChat && Number(currentChat.id) === Number(fromId)){
+            // тот же чат — просто обновим
+            if(typeof loadMessages === "function") loadMessages();
+            return;
+          }
+          if(typeof currentPage !== "undefined" && currentPage === "chat"){
+            const txt = d.text || (d.audio ? "🎤 Голосовое" : (d.media ? "📎 Файл" : ""));
+            showBanner(fromId, txt);
+          }
+        }catch(e){}
+      });
+    }catch(e){}
+  }
+  setInterval(hook, 1000);
+  setTimeout(hook, 500);
+})();
+</script>
+<script>
+/* === NOVA: openNovaChatMenu (fix missing) === */
+function openNovaChatMenu(){
+  try{
+    if(!currentChat){ toast("Открой чат","error"); return; }
+    const old = document.getElementById("novaChatMenu");
+    if(old){ old.remove(); return; }
+    const m = document.createElement("div");
+    m.id = "novaChatMenu";
+    m.style.cssText = "position:fixed;right:12px;top:64px;z-index:10050;background:rgba(18,20,34,.97);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:6px;min-width:220px;backdrop-filter:blur(14px);box-shadow:0 14px 40px rgba(0,0,0,.55);";
+    const ttl = window.__msgTTL || 0;
+    const ttlLabel = ttl>0 ? ({5:"5 сек",60:"1 мин",3600:"1 час",86400:"1 день",604800:"1 неделя"}[ttl]||ttl+"с") : "Выкл";
+    const isBlocked = (window.__blockedIds||[]).includes(Number(currentChat.id));
+    const item = (label, onclick, color) => `<div onclick="${onclick}" style="padding:11px 14px;border-radius:10px;font-size:13px;color:${color||'#e8eaf2'};cursor:pointer;">${label}</div>`;
+    m.innerHTML =
+      `<div style="padding:8px 14px 4px;font-size:11px;color:#8b90a6;letter-spacing:.6px;">ЧАТ</div>`+
+      item("⏱ Исчезающие: "+ttlLabel, "openNovaTTLMenu()")+
+      item(isBlocked ? "✅ Разблокировать" : "🚫 Заблокировать", "toggleBlock(currentChat.id)", isBlocked ? "#4ade80" : "#f87171")+
+      `<div style="height:1px;background:rgba(255,255,255,.08);margin:6px 8px;"></div>`+
+      item("✖ Закрыть", "document.getElementById('novaChatMenu').remove()", "#8b90a6");
+    document.body.appendChild(m);
+    setTimeout(()=>{
+      const h = (ev)=>{ if(!m.contains(ev.target)){ m.remove(); document.removeEventListener("pointerdown",h); } };
+      document.addEventListener("pointerdown", h);
+    }, 50);
+  }catch(e){ toast("Ошибка меню: "+e.message,"error"); }
+}
+window.openNovaChatMenu = openNovaChatMenu;
+</script>
+<script>
+/* === NOVA: google sign-in ui === */
+(function(){
+  const WEB_CLIENT_ID = "884062066684-dj46nsa2lu5n920h4iakfhl70sp46ha3.apps.googleusercontent.com";
+
+  async function googleSignIn(){
+    try{
+      const G = (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.GoogleAuth) || null;
+      if(!G){ toast("GoogleAuth недоступен","error"); return; }
+      const user = await G.signIn();
+      const idToken = user && user.authentication && user.authentication.idToken;
+      if(!idToken){ toast("Не получили Google idToken","error"); return; }
+      const data = await api("/api/auth/google","POST",{ idToken });
+      if(data && data.token){
+        token = data.token;
+        localStorage.setItem("nova_token", token);
+        currentUser = data.user;
+        try{ localStorage.setItem("nova_user", JSON.stringify(currentUser)); }catch(e){}
+        toast("Вход выполнен","green");
+        render();
+      } else {
+        toast("Ошибка входа: " + ((data && data.error) || "нет токена"),"error");
+      }
+    }catch(e){
+      toast("Google вход отменён/ошибка: " + (e && e.message || e),"error");
+    }
+  }
+  window.__novaGoogleSignIn = googleSignIn;
+
+  function injectGoogleButton(){
+    try{
+      // ищем форму входа (поле loginEmail)
+      const emailInput = document.getElementById("loginEmail");
+      if(!emailInput) return;
+      const form = emailInput.closest(".auth-box, .panel, .modal-box, form") || emailInput.parentElement;
+      if(!form) return;
+      if(document.getElementById("__novaGoogleBtn")) return;
+
+      const btn = document.createElement("button");
+      btn.id = "__novaGoogleBtn";
+      btn.type = "button";
+      btn.innerHTML = '<span style="font-weight:900;">G</span> Войти через Google';
+      btn.style.cssText = "width:100%;margin:12px 0 6px;padding:14px;border-radius:14px;border:none;background:linear-gradient(135deg,#4285F4,#34A853);color:#fff;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 0 24px rgba(66,133,244,.4);";
+      btn.onclick = googleSignIn;
+      form.insertBefore(btn, form.firstChild);
+
+      // скрыть форму email/пароль и регистрацию (вход только через Google)
+      try{
+        const hide = (el)=>{ if(el) el.style.display = "none"; };
+        // поля email/пароль + кнопки login/register — скрываем
+        const passInput = document.getElementById("loginPass");
+        if(passInput) hide(passInput.closest("div") || passInput);
+        hide(emailInput.closest("div") || emailInput);
+        // скрываем кнопки "Войти"/"Регистрация" (по тексту) в этой форме
+        form.querySelectorAll("button, .btn").forEach(b=>{
+          const t=(b.textContent||"").toLowerCase();
+          if(b.id !== "__novaGoogleBtn" && (t.includes("войти")||t.includes("регистр")||t.includes("создать"))) hide(b);
+        });
+        // скрываем поля регистрации, если они в этой же форме
+        ["regNick","regEmail","regPass"].forEach(id=>{ const el=document.getElementById(id); if(el) hide(el.closest("div")||el); });
+      }catch(e){}
+    }catch(e){}
+  }
+
+  setInterval(injectGoogleButton, 1000);
+  setTimeout(injectGoogleButton, 500);
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) injectGoogleButton(); });
+})();
 </script>
 </body>
 </html>

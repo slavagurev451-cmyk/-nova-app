@@ -1,5 +1,9 @@
 package com.nova.app;
 
+
+import android.graphics.Color;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -23,6 +27,20 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+    try { handleNovaCall(getIntent()); } catch (Exception e) { }
+    try {
+      Intent svcIntent = new Intent(this, ForegroundService.class);
+      if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) startForegroundService(svcIntent);
+      else startService(svcIntent);
+    } catch (Exception e) { }
+    try {
+      WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+      getWindow().setStatusBarColor(Color.TRANSPARENT);
+      getWindow().setNavigationBarColor(Color.TRANSPARENT);
+      WindowInsetsControllerCompat c = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+      c.setAppearanceLightStatusBars(false);
+      c.setAppearanceLightNavigationBars(false);
+    } catch (Exception e) { }
         EdgeToEdge.enable(this);
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED ||
             ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
@@ -70,4 +88,28 @@ public class MainActivity extends BridgeActivity {
         }
         super.onActivityResult(requestCode, resultCode, data);
     }
+
+  @Override
+  protected void onNewIntent(Intent intent) {
+    super.onNewIntent(intent);
+    try { handleNovaCall(intent); } catch (Exception e) { }
+  }
+
+  private void handleNovaCall(Intent intent) {
+    try {
+      if (intent == null) return;
+      if (!intent.getBooleanExtra("nova_call", false)) return;
+      final String from = intent.getStringExtra("nova_from");
+      final String room = intent.getStringExtra("nova_room");
+      final boolean video = intent.getBooleanExtra("nova_video", false);
+      runOnUiThread(new Runnable() {
+        @Override public void run() {
+          try {
+            String js = "window.__showCallFromPush && window.__showCallFromPush({from:'" + from + "', room:'" + room + "', video:" + video + "})";
+            if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().evaluateJavascript(js, null);
+          } catch (Exception e) { }
+        }
+      });
+    } catch (Exception e) { }
+  }
 }
