@@ -10,7 +10,7 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 android {
     signingConfigs {
         release {
-            storeFile file("../../nova-release.keystore")
+            storeFile file("../nova-release.keystore")
             storePassword "nova12345"
             keyAlias "nova"
             keyPassword "nova12345"
