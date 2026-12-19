@@ -805,7 +805,7 @@ async function loadMessages(){
   if(!currentChat) return;
   try{
     const msgs = await api('/api/messages/' + currentChat.id);
-  if(window.__lastMsgCount && msgs.length > window.__lastMsgCount) playDing(); vib(40); window.__lastMsgCount = msgs.length;
+  if(window.__lastMsgCount && msgs.length > window.__lastMsgCount){ playDing(); vib(40); } window.__lastMsgCount = msgs.length;
     const box = $('#chatBox');
     if(box){
       let lastDay='';
@@ -3149,7 +3149,17 @@ body::before,body::after{ z-index:-1 !important; pointer-events:none !important;
 /* === NOVA: hide email/pass for google === */
 #loginEmail,#loginPass{ display:none !important; }
 .login-input{ display:none !important; }
-</style></body>
+</style>
+<style>
+/* === NOVA: restore body bg === */
+body{
+  background:
+    radial-gradient(900px 500px at 15% -10%, rgba(34,211,238,.18) 0%, transparent 60%),
+    radial-gradient(800px 480px at 110% 10%, rgba(168,85,247,.16) 0%, transparent 55%),
+    #05060c !important;
+}
+</style>
+</body>
 </html>
 
 
