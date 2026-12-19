@@ -36,14 +36,19 @@ jobs:
         run: |
           cd android
           rm -rf build app/build
-          rm -f app/build/outputs/apk/debug/app-debug.apk
+          rm -f app/build/outputs/apk/release/app-release.apk
+
+      - name: Decode keystore
+        run: |
+          echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > android/nova-release.keystore
+          ls -la android/nova-release.keystore
 
       - name: Build APK
-        run: cd android && ./gradlew assembleDebug
+        run: cd android && ./gradlew assembleRelease
 
       - name: Verify fresh APK
         run: |
-          ls -la android/app/build/outputs/apk/debug/app-debug.apk
+          ls -la android/app/build/outputs/apk/release/app-release.apk
           find android/app/build/outputs/apk/debug -name "*.apk" -mmin -5
 
       - name: Delete ALL old artifacts
@@ -67,5 +72,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: nova-apk-${{ github.run_id }}-${{ github.run_attempt }}
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           overwrite: true

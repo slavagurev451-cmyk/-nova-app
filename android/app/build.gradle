@@ -8,6 +8,14 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
+    signingConfigs {
+        release {
+            storeFile file("../../nova-release.keystore")
+            storePassword "nova12345"
+            keyAlias "nova"
+            keyPassword "nova12345"
+        }
+    }
     namespace = "com.nova.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
@@ -23,6 +31,11 @@ android {
         }
     }
     buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
